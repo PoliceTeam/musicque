@@ -38,4 +38,25 @@ describe('LiveActivityFeed', () => {
 
     expect(screen.getByText(/Alice Nguyễn đã thêm "New Song"/)).toBeInTheDocument();
   });
+
+  it('hiện lượt mở quà Giáng sinh với nhãn hên xui và nút thả cảm xúc, kể cả khi chưa có phiên', () => {
+    const handlers = {};
+    const socket = { on: vi.fn((event, handler) => { handlers[event] = handler; }), off: vi.fn() };
+    renderWithProviders(<LiveActivityFeed />, { playlistValue: { socket } });
+
+    act(() => {
+      handlers.activity_event({
+        id: 'gift-g1', type: 'christmas_gift', timestamp: '2026-12-18T10:00:00.000Z',
+        giftId: 'g1', userId: 'u2', displayName: 'Minh', tier: 'star', emoji: '⭐', label: 'Ngôi sao đỉnh thông', amount: 100,
+      });
+    });
+    expect(screen.getByText('JACKPOT ✨')).toBeInTheDocument();
+    expect(screen.getByText('+100 PC')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chúc mừng' })).toBeInTheDocument();
+
+    act(() => {
+      handlers.christmas_gift_reactions({ giftId: 'g1', reactions: [{ emoji: '😱', count: 3, userIds: [], names: ['A'] }] });
+    });
+    expect(screen.getByRole('button', { name: 'Hên dữ vậy (3)' })).toBeInTheDocument();
+  });
 });

@@ -592,3 +592,31 @@ Rules are pure functions in `client/src/utils/audition.js` (tested); server only
   "+N PC", and the lobby shows which rule applies (`serializeRoom().rewardMode`).
 - **Audio levels are fixed** (`AUDIO` in `auditionConfig.js`: latency 250ms, music 40%, sfx 25%);
   players cannot change them — only mute is stored per device.
+
+### Mùa lễ cuối năm (Giáng sinh / Năm mới) + Hộp quà Giáng sinh
+- **Theme tự bật theo ngày** trên máy người dùng (`client/src/utils/season.js`): `christmas` 1–26/12,
+  `newyear` 27/12–4/1. `ThemeContext` đọc lại mỗi phút, đặt `data-season` trên `<html>` và đưa
+  `season` vào `useTheme()`. Mọi style mùa nằm trong `components/Season/season.css` (dây đèn dưới
+  topbar, tuyết đọng trên menu, nền shell) — chỉ kích hoạt qua `:root[data-season=…]`, hết mùa tự tắt.
+  DEV xem trước bằng `?season=christmas|newyear|off`, `?season=auto` để bỏ.
+- `SeasonBanner` trên HomePage: đếm ngược tới 19:00 24/12 / 0h 1/1, sau mốc chuyển sang lời chúc;
+  Năm mới có pháo hoa canvas (`Fireworks`, tắt khi `prefers-reduced-motion`).
+- **Tuyết** (`SnowFall` → `snowEngine.js`): mùa Giáng sinh bật sẵn mỗi lần mở trang tới hết 26/12; nút ❄️ tắt chỉ
+  trong tab hiện tại (sessionStorage `musicque_season_snow`). Ngoài mùa vẫn mặc định tắt, bật tay thì ra tuyết màu cũ.
+  Engine: 3 lớp chiều sâu, tinh thể 6 cánh vẽ sẵn ra sprite, gió theo đợt, né con trỏ, đọng trên mép
+  `.sp-panel/.sp-topbar/.season-banner/.sp-games > *` và đáy màn hình (heightmap trong `snowPile.js`, có test),
+  xe tuần lộc 45–90s một lần. DEV: `window.__snow.sleighNow()`. Tốc độ tan phải nhỏ hơn tốc độ đọng nhiều,
+  nếu không tuyết không bao giờ hiện ra (đã gặp).
+- **Hộp quà dưới cây thông** (`/api/christmas/state|open`): 18–26/12 giờ server, mỗi user mở 1 hộp/ngày,
+  10–100 PC theo trọng số `GIFT_TIERS` (`api/utils/christmasGift.js`), 24–25/12 nhân đôi. Claim
+  `ChristmasGift` unique `(userId, dayKey)` tạo trước, rồi `creditOnce` với operationKey
+  `christmas_gift:<userId>:<dayKey>`; claim chưa cộng được `getState` cộng nốt. Ledger type
+  `christmas_gift` là seed grant và được tính vào "đã phát hành" trên dashboard kinh tế. Khoảng ngày ở
+  client (`GIFT_SEASON`) phải khớp server.
+- Mở quà chiếu `GiftRevealOverlay` toàn màn hình (portal, tích tụ ~2.2s → nổ → hiện quà; pháo giấy canvas
+  `giftBurst.js`, chuông Web Audio `giftChime.js`; màu/nhãn theo độ hiếm ở `client/src/utils/christmasGift.js`).
+  DEV xem trước không tốn lượt: `?giftPreview=candy|cookie|sock|bell|star[&noel]`.
+- Mỗi lượt mở là một dòng riêng trong "Hoạt động trực tiếp" (`GiftFeedItem`, activity id `gift-<giftId>` để gộp
+  với danh sách nạp sẵn từ `/state`), có nhãn hên/xui và cảm xúc 🎉😱🤣🫂: `POST /api/christmas/gifts/:id/react`,
+  một người một cảm xúc mỗi hộp (bấm lại = gỡ, không tự thả cho mình), broadcast `christmas_gift_reactions`.
+  Feed giờ hiện mục cả khi chưa có phiên nhạc.

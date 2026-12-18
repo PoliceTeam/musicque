@@ -1,5 +1,5 @@
-import React, { lazy, Suspense, useContext, useState, useEffect, useRef } from 'react';
-import { Tabs, Tooltip } from 'antd';
+import React, { lazy, Suspense, useContext, useState, useEffect, useMemo } from 'react';
+import { Tooltip } from 'antd';
 import { MoonOutlined, SunOutlined, TrophyOutlined } from '@ant-design/icons';
 import AddSongForm from '../components/Playlist/AddSongForm';
 import PlaylistView from '../components/Playlist/PlaylistView';
@@ -26,17 +26,18 @@ import AuditionLauncher from '../components/Audition/AuditionLauncher';
 import ChatBox from '../components/Chat/ChatBox';
 import TetCountdown from '../components/TetCountdown/TetCountdown';
 import NationalDayBanner from '../components/NationalDay/NationalDayBanner';
+import SeasonBanner from '../components/Season/SeasonBanner';
+import SnowFall from '../components/Season/SnowFall';
 import DailyIdiom from '../components/DailyIdiom/DailyIdiom';
 import { PlaylistContext } from '../contexts/PlaylistContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { warmupTTS } from '../services/api';
+import { defaultSnowOn, readSnowPref, snowPalette, writeSnowPref } from '../utils/season';
 import '../components/WealthLeaderboard/wealth-leaderboard.css';
 
 const ChibiOverlay = lazy(() => import('../components/Chibi/ChibiOverlay'))
 const NesGame = lazy(() => import('../components/NesGame/NesGame'))
-const TechNewsWidget = lazy(() => import('../components/TechNews/TechNewsWidget'))
-const VnExpressNewsView = lazy(() => import('../components/VnExpressNews/VnExpressNewsView'))
 const WealthLeaderboardModal = lazy(
   () => import('../components/WealthLeaderboard/WealthLeaderboardModal'),
 )
@@ -54,21 +55,21 @@ const HomePage = () => {
   const iceIntro = useIceCityIntroStatus();
   const { currentSession, currentSong } = useContext(PlaylistContext);
   const { user, displayName, authModal } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, toggleTheme, season } = useTheme();
   const [showNesGame, setShowNesGame] = useState(false);
   const [currentGame, setCurrentGame] = useState({ file: null, name: '' });
-  const [showSnowEffect, setShowSnowEffect] = useState(false);
+  const [showSnowEffect, setShowSnowEffect] = useState(() =>
+    defaultSnowOn(season, readSnowPref()),
+  );
   const [showChibi, setShowChibi] = useState(false);
   const [showWealthLeaderboard, setShowWealthLeaderboard] = useState(false);
-  const [newsTab, setNewsTab] = useState('1');
   const [showNewsReader, setShowNewsReader] = useState(false);
   const [wordChainOpen, setWordChainOpen] = useState(false);
   const [redLightOpen, setRedLightOpen] = useState(false);
   const [redLightPreview, setRedLightPreview] = useState(false);
   const { open: coreLaunchOpen, dismiss: dismissCoreLaunch } = useCoreLaunchQueue(user, iceIntro.pending || Boolean(authModal));
   const [coreMembershipOpen, setCoreMembershipOpen] = useState(false);
-  const snowCanvasRef = useRef(null);
-  const animationFrameRef = useRef(null);
+  const snowColors = useMemo(() => snowPalette(season, isDark), [season, isDark]);
 
   const exploreCore = () => {
     dismissCoreLaunch()
@@ -148,114 +149,14 @@ const HomePage = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (!showSnowEffect || !snowCanvasRef.current) {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-      return undefined;
-    }
-
-    const canvas = snowCanvasRef.current;
-    const ctx = canvas.getContext('2d');
-    const googleColors = ['#4285F4', '#EA4335', '#FBBC04', '#34A853', '#FFFFFF'];
-
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let snowflakes = [];
-
-    class Snowflake {
-      constructor() {
-        this.reset();
-      }
-
-      reset() {
-        this.x = Math.random() * width;
-        this.y = Math.random() * height - height;
-        this.radius = Math.random() * 2.5 + 1;
-        this.speedY = Math.random() * 1 + 0.5;
-        this.speedX = (Math.random() - 0.5) * 0.5;
-        this.opacity = Math.random() * 0.5 + 0.3;
-        this.color = googleColors[Math.floor(Math.random() * googleColors.length)];
-      }
-
-      update() {
-        this.y += this.speedY;
-        this.x += this.speedX;
-
-        if (this.y > height) {
-          this.reset();
-          this.y = -10;
-        }
-      }
-
-      draw() {
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-        ctx.fillStyle = this.color;
-        ctx.globalAlpha = this.opacity;
-        ctx.fill();
-      }
-    }
-
-    function init() {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width;
-      canvas.height = height;
-
-      snowflakes = [];
-      for (let i = 0; i < 150; i++) {
-        snowflakes.push(new Snowflake());
-      }
-    }
-
-    function animate() {
-      ctx.clearRect(0, 0, width, height);
-      snowflakes.forEach((s) => {
-        s.update();
-        s.draw();
-      });
-      animationFrameRef.current = requestAnimationFrame(animate);
-    }
-
-    const handleResize = () => {
-      init();
-    };
-
-    window.addEventListener('resize', handleResize);
-    init();
-    animate();
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-    };
-  }, [showSnowEffect]);
 
   const hasPlayer = Boolean(currentSession && currentSong);
 
   return (
     <>
-      {showSnowEffect && <canvas ref={snowCanvasRef} className="easter-egg" id="snowCanvas" />}
-      <style>
-        {`
-          canvas.easter-egg {
-            opacity: 0.7;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 1000;
-          }
-        `}
-      </style>
+      {showSnowEffect && (
+        <SnowFall isDark={isDark} festive={season === 'christmas'} palette={season === 'christmas' ? null : snowColors} />
+      )}
 
       {showChibi && (
         <Suspense fallback={null}>
@@ -267,6 +168,16 @@ const HomePage = () => {
         {/* ── Sidebar ─────────────────────────────────────────────── */}
         <aside className="sp-sidebar">
           <SidebarNav>
+            {/* Tin tức không còn chiếm cột phải; mở thẳng trình đọc tin như nút "Xem tất cả" cũ */}
+            <div className="sp-nav sp-nav--extra">
+              <button
+                type="button"
+                className={`sp-nav__item${showNewsReader ? ' sp-nav__item--active' : ''}`}
+                onClick={() => setShowNewsReader(true)}
+              >
+                <span className="sp-nav__icon" aria-hidden="true">🌍</span> Thế giới có gì mới?
+              </button>
+            </div>
             {/* Easter egg gói gọn thành hàng icon để chừa chỗ cho form thêm bài */}
             <div className="sp-quicktoys">
               <Tooltip title="Contra">
@@ -328,7 +239,11 @@ const HomePage = () => {
                   type="button"
                   className={`sp-quicktoys__btn${showSnowEffect ? ' is-active' : ''}`}
                   aria-label="Bật/tắt hiệu ứng tuyết"
-                  onClick={() => setShowSnowEffect((prev) => !prev)}
+                  onClick={() => {
+                    const next = !showSnowEffect;
+                    if (season === 'christmas') writeSnowPref(next);
+                    setShowSnowEffect(next);
+                  }}
                 >
                   ❄️
                 </button>
@@ -373,6 +288,7 @@ const HomePage = () => {
 
           <div className="sp-main__stack">
             <NationalDayBanner />
+            <SeasonBanner />
             <TetCountdown />
             <DailyIdiom />
             {/* Form thêm bài gộp vào đầu khung Hàng chờ; danh sách cuộn bên trong để lưới game luôn lộ ra */}
@@ -396,51 +312,6 @@ const HomePage = () => {
           <BilliardsPanel />
 
           <LiveActivityFeed className="sp-rail-activity" />
-
-          <section className="sp-panel sp-panel--grow sp-rail-news">
-            <div className="sp-panel__head">
-              <h2 className="sp-panel__title">
-                <span aria-hidden="true">🌍</span>
-                Thế giới có gì mới?
-              </h2>
-              <button
-                type="button"
-                className="news-expand"
-                onClick={() => setShowNewsReader(true)}
-              >
-                Xem tất cả
-              </button>
-            </div>
-            <div
-              className="sp-panel__body sp-newsdock"
-              style={{ padding: '0 16px 12px', overflowY: 'hidden' }}
-            >
-              <Tabs
-                activeKey={newsTab}
-                onChange={setNewsTab}
-                items={[
-                  {
-                    label: 'Tin nổi bật',
-                    key: '1',
-                    children: newsTab === '1' ? (
-                      <Suspense fallback={null}>
-                        <VnExpressNewsView />
-                      </Suspense>
-                    ) : null,
-                  },
-                  {
-                    label: 'Tech News',
-                    key: '2',
-                    children: newsTab === '2' ? (
-                      <Suspense fallback={null}>
-                        <TechNewsWidget />
-                      </Suspense>
-                    ) : null,
-                  },
-                ]}
-              />
-            </div>
-          </section>
         </aside>
 
         <WordChainOverlay open={wordChainOpen} onClose={() => setWordChainOpen(false)} />
@@ -483,7 +354,7 @@ const HomePage = () => {
           <NewsReaderModal
             open={showNewsReader}
             onClose={() => setShowNewsReader(false)}
-            defaultTab={newsTab}
+            defaultTab="1"
           />
         </Suspense>
       )}

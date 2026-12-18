@@ -83,6 +83,25 @@ export const formatActivityItem = (event) => {
         text: `${actorName} ${event.message || 'trúng lê đồ'}`,
         tone: 'success',
       };
+    case 'christmas_gift':
+      return {
+        id: event.id,
+        timestamp: event.timestamp,
+        icon: event.emoji || '🎁',
+        text: `${actorName} mở hộp quà Giáng sinh: ${event.label || 'quà'} +${event.amount} PC`,
+        tone: 'success',
+        kind: 'christmas_gift',
+        gift: {
+          giftId: event.giftId,
+          userId: event.userId,
+          displayName: actorName,
+          tier: event.tier,
+          emoji: event.emoji,
+          label: event.label,
+          amount: event.amount,
+          noel: Boolean(event.noel),
+        },
+      };
     default:
       return null;
   }
@@ -108,4 +127,16 @@ export const formatActivityTime = (timestamp) => {
     minute: '2-digit',
     second: '2-digit',
   }).format(date);
+};
+
+/** Gộp các event nạp sẵn (vd. lượt mở quà gần đây) vào feed: bỏ trùng id, mới nhất lên đầu. */
+export const mergeActivityItems = (items, events, maxItems = MAX_ACTIVITY_ITEMS) => {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  for (const event of events) {
+    const formatted = formatActivityItem(event);
+    if (formatted && !byId.has(formatted.id)) byId.set(formatted.id, formatted);
+  }
+  return [...byId.values()]
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .slice(0, maxItems);
 };

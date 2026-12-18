@@ -53,7 +53,6 @@
 
   --sp-sidebar-w: 340px;
   --sp-rail-w: 340px;
-  --sp-rail-news-min: 380px;
   --sp-player-h: 84px;
   --sp-gap: 8px;
 }
@@ -335,13 +334,10 @@ body {
 /*
  * Bố cục cột phải Home (dùng class rõ ràng, không phụ thuộc thứ tự con):
  * - Nút Cho-Han: cao tự nhiên, luôn nổi ở trên.
- * - Feed hoạt động: có trần, cuộn bên trong.
- * - Khung tin tức: chiếm phần chiều cao còn lại, nhưng có sàn tối thiểu.
+ * - Feed hoạt động: chiếm phần chiều cao còn lại, cuộn bên trong.
  *
- * Trước đây khung tin chỉ có `flex: 1 1 auto; min-height: 0`, nên trên laptop
- * màn thấp nó bị Cho-Han + Billiards + feed bóp còn vài chục pixel — đúng vào
- * phần mà người ta muốn đọc. Giờ nó giữ sàn `--sp-rail-news-min` và cả cột
- * phải tự cuộn khi không đủ chỗ, thay vì bóp mỗi khung tin.
+ * Khung tin "Thế giới có gì mới?" đã rời cột phải — mở bằng nút ở sidebar
+ * (NewsReaderModal), nên feed hoạt động được giãn hết phần còn lại.
  */
 .sp-rail > .lot-rail,
 .sp-rail > .chohan-rail,
@@ -350,14 +346,8 @@ body {
 }
 
 .sp-rail > .sp-rail-activity {
-  flex: 0 1 auto;
-  max-height: 240px;
-  min-height: 140px;
-}
-
-.sp-rail > .sp-rail-news {
   flex: 1 1 auto;
-  min-height: var(--sp-rail-news-min);
+  min-height: 140px;
 }
 
 .chohan-rail {
@@ -461,6 +451,11 @@ body {
   flex-direction: column;
   gap: 2px;
   padding: 0 8px 12px;
+}
+
+/* Mục phụ trang chủ chèn ngay dưới menu chính, liền khối như cùng một danh sách */
+.sp-nav + .sp-nav--extra {
+  margin-top: -10px;
 }
 
 .sp-nav__item {

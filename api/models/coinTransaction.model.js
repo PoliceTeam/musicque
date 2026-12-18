@@ -4,6 +4,7 @@ const TRANSACTION_TYPES = [
   'signup_grant',
   'daily_bonus',
   'lucky_rain_reward',
+  'christmas_gift',
   'song_bid',
   'song_bid_refund',
   'song_skip_contribution',
@@ -75,7 +76,7 @@ const coinTransactionSchema = new mongoose.Schema(
     },
     referenceType: {
       type: String,
-      enum: ['Song', 'GameRound', 'SignupGrant', 'BilliardsGame', 'XiangqiGame', 'XiangqiPvp', 'WordChainRound', 'RedLightRound', 'WerewolfGame', 'JungleGame', 'LotteryBet', 'LotteryDraw', 'CoreMembership', 'LuckyRainClaim', 'TableGameMatch', 'AuditionRoom'],
+      enum: ['Song', 'GameRound', 'SignupGrant', 'BilliardsGame', 'XiangqiGame', 'XiangqiPvp', 'WordChainRound', 'RedLightRound', 'WerewolfGame', 'JungleGame', 'LotteryBet', 'LotteryDraw', 'CoreMembership', 'LuckyRainClaim', 'ChristmasGift', 'TableGameMatch', 'AuditionRoom'],
       default: undefined,
     },
     referenceId: {

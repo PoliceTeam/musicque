@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { prependActivityItem } from '../utils/activityFeed';
+import { useCallback, useEffect, useState } from 'react';
+import { mergeActivityItems, prependActivityItem } from '../utils/activityFeed';
 
 const useActivityFeed = (socket) => {
   const [items, setItems] = useState([]);
@@ -19,8 +19,9 @@ const useActivityFeed = (socket) => {
   }, [socket]);
 
   const clearItems = () => setItems([]);
+  const seedItems = useCallback((events) => setItems((prev) => mergeActivityItems(prev, events)), []);
 
-  return { items, clearItems };
+  return { items, clearItems, seedItems };
 };
 
 export default useActivityFeed;

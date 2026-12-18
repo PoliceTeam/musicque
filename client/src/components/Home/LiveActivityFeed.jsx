@@ -1,8 +1,12 @@
-import React, { useContext } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { ClearOutlined } from '@ant-design/icons';
 import { PlaylistContext } from '../../contexts/PlaylistContext';
+import { ThemeContext } from '../../contexts/ThemeContext';
 import useActivityFeed from '../../hooks/useActivityFeed';
 import { formatActivityTime } from '../../utils/activityFeed';
+import { getChristmasState } from '../../services/api';
+import { reactionsByGift, recentGiftToEvent } from '../../utils/christmasGift';
+import GiftFeedItem from '../Season/GiftFeedItem';
 
 const toneColorMap = {
   success: 'var(--sp-green)',
@@ -13,7 +17,36 @@ const toneColorMap = {
 
 const LiveActivityFeed = ({ className = '' }) => {
   const { socket, currentSession } = useContext(PlaylistContext);
-  const { items, clearItems } = useActivityFeed(socket);
+  const { items, clearItems, seedItems } = useActivityFeed(socket);
+  const season = useContext(ThemeContext)?.season;
+  const [giftReactions, setGiftReactions] = useState({});
+
+  const updateReactions = useCallback((giftId, reactions) => {
+    setGiftReactions((prev) => ({ ...prev, [giftId]: reactions }));
+  }, []);
+
+  // Mùa Giáng sinh: nạp sẵn các lượt mở quà gần đây để người vào sau vẫn thấy và thả cảm xúc được.
+  useEffect(() => {
+    if (season !== 'christmas') return undefined;
+    let cancelled = false;
+    getChristmasState()
+      .then(({ data }) => {
+        if (cancelled || !data?.recent?.length) return;
+        setGiftReactions((prev) => ({ ...reactionsByGift(data.recent), ...prev }));
+        seedItems(data.recent.map(recentGiftToEvent));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [season, seedItems]);
+
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onReactions = ({ giftId, reactions }) => updateReactions(giftId, reactions);
+    socket.on('christmas_gift_reactions', onReactions);
+    return () => socket.off('christmas_gift_reactions', onReactions);
+  }, [socket, updateReactions]);
 
   const emptyMessage = !currentSession
     ? 'Chờ phiên phát nhạc để xem hoạt động'
@@ -42,7 +75,7 @@ const LiveActivityFeed = ({ className = '' }) => {
       </div>
 
       <div className="sp-panel__body">
-        {!currentSession || items.length === 0 ? (
+        {items.length === 0 ? (
           <div className="sp-empty">
             <span className="sp-empty__icon" aria-hidden="true">
               📡
@@ -51,7 +84,14 @@ const LiveActivityFeed = ({ className = '' }) => {
           </div>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {items.map((item) => (
+            {items.map((item) => item.kind === 'christmas_gift' ? (
+              <GiftFeedItem
+                key={item.id}
+                item={item}
+                reactions={giftReactions[item.gift.giftId]}
+                onReactions={updateReactions}
+              />
+            ) : (
               <li
                 key={item.id}
                 style={{

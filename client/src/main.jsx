@@ -13,6 +13,7 @@ import './styles/lottery.css'
 import './styles/thirteen.css'
 import './styles/card-lobby.css'
 import './styles/card-table.css'
+import './components/Season/season.css'
 
 // Cache model 3D / ảnh sân khấu / nhạc theo tên file (xem public/asset-sw.js): lần sau vào không phải tải lại.
 if ('serviceWorker' in navigator) {

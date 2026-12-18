@@ -179,6 +179,12 @@ const CoinEconomyModal = ({ open, onClose }) => {
                   tone='issued'
                 />
                 <Metric
+                  icon={<GiftOutlined />}
+                  label='Quà Giáng sinh'
+                  value={stats.totals.christmasGiftGranted || 0}
+                  tone='issued'
+                />
+                <Metric
                   icon={<RocketOutlined />}
                   label='Đã dùng bid nhạc'
                   value={stats.totals.songBidConsumed}

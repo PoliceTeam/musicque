@@ -40,7 +40,7 @@ async function recordTransaction(user, amount, details = {}) {
 
 const EARNED_ONLY_TYPES = new Set(['jungle_bet', 'jungle_payout', 'jungle_refund'])
 const PVP_REFERENCE_TYPES = new Set(['XiangqiPvp', 'TableGameMatch'])
-const SEED_GRANT_TYPES = new Set(['signup_grant', 'daily_bonus', 'lucky_rain_reward'])
+const SEED_GRANT_TYPES = new Set(['signup_grant', 'daily_bonus', 'lucky_rain_reward', 'christmas_gift'])
 
 const earnedBalance = (user) => Math.max(0, (user?.polites ?? 0) - (user?.seedPolites ?? 0))
 
@@ -599,6 +599,9 @@ async function getEconomyStats(period = '30d') {
                 luckyRainGranted: {
                   $sum: { $cond: [{ $eq: ['$type', 'lucky_rain_reward'] }, '$amount', 0] },
                 },
+                christmasGiftGranted: {
+                  $sum: { $cond: [{ $eq: ['$type', 'christmas_gift'] }, '$amount', 0] },
+                },
                 corePurchased: {
                   $sum: { $cond: [{ $eq: ['$type', 'core_purchase'] }, { $abs: '$amount' }, 0] },
                 },
@@ -718,6 +721,7 @@ async function getEconomyStats(period = '30d') {
                 signupGranted: 1,
                 dailyGranted: 1,
                 luckyRainGranted: 1,
+                christmasGiftGranted: 1,
                 corePurchased: 1,
                 coreBonus: 1,
                 songBidSpent: 1,
@@ -805,6 +809,7 @@ async function getEconomyStats(period = '30d') {
     signupGranted: 0,
     dailyGranted: 0,
     luckyRainGranted: 0,
+    christmasGiftGranted: 0,
     corePurchased: 0,
     profileRenameSpent: 0,
     coreBonus: 0,
@@ -837,7 +842,7 @@ async function getEconomyStats(period = '30d') {
     circulation: circulation[0] || { currentSupply: 0, userCount: 0 },
     totals: {
       ...totals,
-      issued: totals.signupGranted + totals.dailyGranted + totals.coreBonus + (totals.luckyRainGranted || 0),
+      issued: totals.signupGranted + totals.dailyGranted + totals.coreBonus + (totals.luckyRainGranted || 0) + (totals.christmasGiftGranted || 0),
       songBidConsumed: totals.songBidSpent - totals.songBidRefund,
       songSkipConsumed: totals.songSkipSpent - totals.songSkipRefund,
       houseNet:

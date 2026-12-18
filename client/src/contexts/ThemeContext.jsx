@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext, useMemo } from 'react';
 import { theme } from 'antd';
+import { resolveSeason } from '../utils/season';
 
 export const ThemeContext = createContext();
 
@@ -44,6 +45,20 @@ const darkTokens = {
   colorError: '#e22134',
 };
 
+const readSeason = () => {
+  let storage = null;
+  try {
+    storage = typeof window !== 'undefined' && window.localStorage?.getItem ? window.localStorage : null;
+  } catch {
+    storage = null;
+  }
+  return resolveSeason(new Date(), {
+    dev: import.meta.env.DEV,
+    search: typeof window === 'undefined' ? '' : window.location.search,
+    storage,
+  });
+};
+
 export const ThemeProvider = ({ children }) => {
   const [isDark, setIsDark] = useState(() => localStorage.getItem('theme') === 'dark');
 
@@ -53,6 +68,17 @@ export const ThemeProvider = ({ children }) => {
   }, [isDark]);
 
   const toggleTheme = () => setIsDark((prev) => !prev);
+
+  // Mùa lễ (christmas / newyear / null) — đọc lại mỗi phút để tự đổi lúc nửa đêm.
+  const [season, setSeason] = useState(() => readSeason());
+  useEffect(() => {
+    const timer = setInterval(() => setSeason(readSeason()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (season) document.documentElement.setAttribute('data-season', season);
+    else document.documentElement.removeAttribute('data-season');
+  }, [season]);
 
   const antdTheme = useMemo(
     () => ({
@@ -74,7 +100,7 @@ export const ThemeProvider = ({ children }) => {
   );
 
   return (
-    <ThemeContext.Provider value={{ isDark, toggleTheme, antdTheme }}>
+    <ThemeContext.Provider value={{ isDark, toggleTheme, antdTheme, season }}>
       {children}
     </ThemeContext.Provider>
   );
