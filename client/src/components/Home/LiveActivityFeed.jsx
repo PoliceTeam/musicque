@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
 import { ClearOutlined } from '@ant-design/icons';
 import { PlaylistContext } from '../../contexts/PlaylistContext';
 import { ThemeContext } from '../../contexts/ThemeContext';
@@ -7,6 +7,9 @@ import { formatActivityTime } from '../../utils/activityFeed';
 import { getChristmasState } from '../../services/api';
 import { reactionsByGift, recentGiftToEvent } from '../../utils/christmasGift';
 import GiftFeedItem from '../Season/GiftFeedItem';
+import '../Lookback/lookback.css';
+
+const LookbackStory = lazy(() => import('../Lookback/LookbackStory'));
 
 const toneColorMap = {
   success: 'var(--sp-green)',
@@ -19,6 +22,7 @@ const LiveActivityFeed = ({ className = '' }) => {
   const { socket, currentSession } = useContext(PlaylistContext);
   const { items, clearItems, seedItems } = useActivityFeed(socket);
   const season = useContext(ThemeContext)?.season;
+  const [openShare, setOpenShare] = useState(null);
   const [giftReactions, setGiftReactions] = useState({});
 
   const updateReactions = useCallback((giftId, reactions) => {
@@ -114,7 +118,16 @@ const LiveActivityFeed = ({ className = '' }) => {
                   >
                     {item.text}
                   </span>
-                  <span style={{ fontSize: 11 }} className="sp-muted">
+                  {item.share && (
+                    <button
+                      type="button"
+                      className="lb-feed-chip"
+                      onClick={() => setOpenShare(item.share)}
+                    >
+                      ✨ Xem thẻ Lookback {item.share.year}
+                    </button>
+                  )}
+                  <span style={{ display: 'block', fontSize: 11 }} className="sp-muted">
                     {formatActivityTime(item.timestamp)}
                   </span>
                 </span>
@@ -123,6 +136,18 @@ const LiveActivityFeed = ({ className = '' }) => {
           </ul>
         )}
       </div>
+
+      {openShare && (
+        <Suspense fallback={null}>
+          <LookbackStory
+            mode="shared"
+            year={openShare.year}
+            cards={[openShare.card]}
+            owner={openShare}
+            onClose={() => setOpenShare(null)}
+          />
+        </Suspense>
+      )}
     </section>
   );
 };

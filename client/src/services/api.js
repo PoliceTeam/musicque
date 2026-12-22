@@ -324,3 +324,11 @@ export const handoff = async (target, windowTarget = '_self') => {
   form.append(input); document.body.append(form);
   try { form.submit(); } finally { form.remove(); }
 };
+
+// Lookback cuối năm
+export const getLookbackSystem = () => api.get("/api/lookback/system");
+export const getLookbackMine = () => api.get("/api/lookback/me");
+export const shareLookbackCard = (cardKey) => api.post("/api/lookback/share", { cardKey });
+export const unshareLookbackCard = (cardKey) => api.delete(`/api/lookback/share/${cardKey}`);
+export const getLookbackShares = (limit = 20) =>
+  api.get("/api/lookback/shares", { params: { limit } });

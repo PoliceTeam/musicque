@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen, act } from '@testing-library/react';
 import LiveActivityFeed from './LiveActivityFeed';
+import { getLookbackShares } from '../../services/api';
+
+vi.mock('../../services/api', () => ({
+  getChristmasState: vi.fn(() => Promise.resolve({ data: {} })),
+  getLookbackShares: vi.fn(() => Promise.resolve({ data: { shares: [] } })),
+}));
 import { renderWithProviders } from '../../test/testUtils';
 
 describe('LiveActivityFeed', () => {
@@ -58,5 +64,29 @@ describe('LiveActivityFeed', () => {
       handlers.christmas_gift_reactions({ giftId: 'g1', reactions: [{ emoji: '😱', count: 3, userIds: [], names: ['A'] }] });
     });
     expect(screen.getByRole('button', { name: 'Hên dữ vậy (3)' })).toBeInTheDocument();
+  });
+
+  it('tải lại các thẻ Lookback đã chia sẻ dù chưa có phiên phát nhạc', async () => {
+    getLookbackShares.mockResolvedValueOnce({
+      data: {
+        shares: [
+          {
+            id: 'share-1',
+            year: 2026,
+            userId: 'u1',
+            displayName: 'Bình',
+            cardKey: 'me_archetype',
+            text: 'là "DJ Văn Phòng" của năm',
+            card: { key: 'me_archetype' },
+            createdAt: '2026-12-20T03:00:00.000Z',
+          },
+        ],
+      },
+    });
+
+    renderWithProviders(<LiveActivityFeed />);
+
+    expect(await screen.findByText('Bình là "DJ Văn Phòng" của năm')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Xem thẻ Lookback 2026/ })).toBeInTheDocument();
   });
 });

@@ -9,10 +9,6 @@ import HallPromo from '../components/Home/HallPromo';
 import WeatherHeader from '../components/Weather/WeatherHeader';
 import UserMenu from '../components/Auth/UserMenu';
 import { useHandoffEntry } from '../components/Auth/useHandoffEntry';
-import { useIceCityIntroStatus } from '../components/IceCity/intro-context';
-import CoreLaunchPopup from '../components/Core/CoreLaunchPopup';
-import { useCoreLaunchQueue } from '../components/Core/useCoreLaunchQueue';
-import CoreMembershipModal from '../components/Core/CoreMembershipModal';
 import SidebarNav from '../components/Layout/SidebarNav';
 import ChohanPanel from '../components/Chohan/ChohanPanel';
 import BilliardsPanel from '../components/Billiards/BilliardsPanel';
@@ -29,6 +25,7 @@ import NationalDayBanner from '../components/NationalDay/NationalDayBanner';
 import SeasonBanner from '../components/Season/SeasonBanner';
 import SnowFall from '../components/Season/SnowFall';
 import DailyIdiom from '../components/DailyIdiom/DailyIdiom';
+import LookbackBanner from '../components/Lookback/LookbackBanner';
 import { PlaylistContext } from '../contexts/PlaylistContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -52,9 +49,8 @@ const getGreeting = () => {
 
 const HomePage = () => {
   const farm = useHandoffEntry();
-  const iceIntro = useIceCityIntroStatus();
   const { currentSession, currentSong } = useContext(PlaylistContext);
-  const { user, displayName, authModal } = useAuth();
+  const { user, displayName } = useAuth();
   const { isDark, toggleTheme, season } = useTheme();
   const [showNesGame, setShowNesGame] = useState(false);
   const [currentGame, setCurrentGame] = useState({ file: null, name: '' });
@@ -67,14 +63,7 @@ const HomePage = () => {
   const [wordChainOpen, setWordChainOpen] = useState(false);
   const [redLightOpen, setRedLightOpen] = useState(false);
   const [redLightPreview, setRedLightPreview] = useState(false);
-  const { open: coreLaunchOpen, dismiss: dismissCoreLaunch } = useCoreLaunchQueue(user, iceIntro.pending || Boolean(authModal));
-  const [coreMembershipOpen, setCoreMembershipOpen] = useState(false);
   const snowColors = useMemo(() => snowPalette(season, isDark), [season, isDark]);
-
-  const exploreCore = () => {
-    dismissCoreLaunch()
-    setCoreMembershipOpen(true)
-  }
 
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined
@@ -287,6 +276,7 @@ const HomePage = () => {
           </header>
 
           <div className="sp-main__stack">
+            <LookbackBanner />
             <NationalDayBanner />
             <SeasonBanner />
             <TetCountdown />
@@ -358,16 +348,6 @@ const HomePage = () => {
           />
         </Suspense>
       )}
-
-      <CoreLaunchPopup
-        open={coreLaunchOpen}
-        onClose={dismissCoreLaunch}
-        onExplore={exploreCore}
-      />
-      <CoreMembershipModal
-        open={coreMembershipOpen}
-        onClose={() => setCoreMembershipOpen(false)}
-      />
     </>
   );
 };

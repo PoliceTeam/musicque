@@ -3,6 +3,8 @@ import {
   formatActivityItem,
   prependActivityItem,
   formatActivityTime,
+  lookbackShareToEvent,
+  mergeActivityItems,
   MAX_ACTIVITY_ITEMS,
 } from './activityFeed';
 
@@ -72,5 +74,20 @@ describe('activityFeed utils', () => {
   it('formats activity time safely', () => {
     expect(formatActivityTime('invalid')).toBe('');
     expect(formatActivityTime('2026-06-09T10:15:30.000Z')).toMatch(/\d{2}:\d{2}/);
+  });
+
+  it('gộp thẻ Lookback đã lưu theo thời gian, không trùng', () => {
+    const live = [{ id: 'a', timestamp: '2026-12-22T05:00:00.000Z', text: 'live' }];
+    const share = { id: 's1', year: 2026, displayName: 'An', text: 'là "Thần Bài" của năm', card: { key: 'me_archetype' }, createdAt: '2026-12-22T06:00:00.000Z' };
+    const merged = mergeActivityItems(live, [lookbackShareToEvent(share), lookbackShareToEvent(share)]);
+    expect(merged.map((item) => item.id)).toEqual(['lookback-s1', 'a']);
+    expect(merged[0].text).toBe('An là "Thần Bài" của năm');
+    expect(merged[0].share.card.key).toBe('me_archetype');
+  });
+
+  it('hiện ngày khi mục không thuộc hôm nay', () => {
+    const now = new Date('2026-12-22T10:00:00');
+    expect(formatActivityTime('2026-12-20T10:15:30', now)).toMatch(/20\/12/);
+    expect(formatActivityTime('2026-12-22T09:15:30', now)).not.toMatch(/22\/12/);
   });
 });

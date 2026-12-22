@@ -102,10 +102,29 @@ export const formatActivityItem = (event) => {
           noel: Boolean(event.noel),
         },
       };
+    case 'lookback_shared':
+      if (!event.share?.text) return null;
+      return {
+        id: event.id,
+        timestamp: event.timestamp,
+        icon: '🎁',
+        text: `${actorName} ${event.share.text}`,
+        tone: 'processing',
+        share: event.share,
+      };
     default:
       return null;
   }
 };
+
+// Bài chia sẻ Lookback đã lưu trong DB → cùng định dạng sự kiện socket.
+export const lookbackShareToEvent = (share) => ({
+  type: 'lookback_shared',
+  id: `lookback-${share.id}`,
+  timestamp: share.createdAt,
+  displayName: share.displayName,
+  share,
+});
 
 export const prependActivityItem = (items, event, maxItems = MAX_ACTIVITY_ITEMS) => {
   const formatted = formatActivityItem(event);
@@ -117,16 +136,20 @@ export const prependActivityItem = (items, event, maxItems = MAX_ACTIVITY_ITEMS)
   return next.slice(0, maxItems);
 };
 
-export const formatActivityTime = (timestamp) => {
+export const formatActivityTime = (timestamp, now = new Date()) => {
   if (!timestamp) return '';
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return '';
 
-  return new Intl.DateTimeFormat('vi-VN', {
+  const sameDay = date.toDateString() === now.toDateString();
+  const time = new Intl.DateTimeFormat('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
+    second: sameDay ? '2-digit' : undefined,
   }).format(date);
+  if (sameDay) return time;
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)} ${time}`;
 };
 
 /** Gộp các event nạp sẵn (vd. lượt mở quà gần đây) vào feed: bỏ trùng id, mới nhất lên đầu. */

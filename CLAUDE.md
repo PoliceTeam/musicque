@@ -620,3 +620,23 @@ Rules are pure functions in `client/src/utils/audition.js` (tested); server only
   với danh sách nạp sẵn từ `/state`), có nhãn hên/xui và cảm xúc 🎉😱🤣🫂: `POST /api/christmas/gifts/:id/react`,
   một người một cảm xúc mỗi hộp (bấm lại = gỡ, không tự thả cho mình), broadcast `christmas_gift_reactions`.
   Feed giờ hiện mục cả khi chưa có phiên nhạc.
+
+### Lookback cuối năm — banner story trên Home
+`LookbackBanner` (đầu cột giữa Home, chỉ hiện tháng 12 và tháng 1) mở `LookbackStory`: trình xem kiểu
+Facebook Story (thanh tiến độ, chạm trái/phải, giữ để dừng, phím ← → Space Esc).
+
+- Số liệu tính ở `api/services/lookback/builder.js` (hàm thuần, test `api/test/lookback.test.js`) từ
+  `Song`, `Message`, `Session`, `CoinTransaction` của năm (giờ VN, `LOOKBACK_TZ_OFFSET_MIN`). Service cache
+  kết quả trong RAM `LOOKBACK_CACHE_MS` (10'). Năm = `LOOKBACK_YEAR` hoặc năm hiện tại (tháng 1 vẫn là năm cũ).
+- **Số liệu PC chỉ có từ 30/07/2026** (ngày có `CoinTransaction`). Thẻ kinh tế và hành trình PC ghi rõ "tính từ".
+- Thẻ hệ thống: `intro`, `top_songs`, `heatmap`, `dedication`, `economy`, `hall_of_fame`, `outro`.
+  Thẻ cá nhân (`GET /api/lookback/me`): `me_numbers`, `me_anthem`, `me_dedication`, `me_soulmate`, `me_pc`,
+  `me_archetype`. Thẻ thiếu dữ liệu bị bỏ, client chỉ render key nó biết (`LookbackCards.jsx`).
+- **PC tính theo ván, không theo giao dịch** (`collectPlays`): gom cược/thưởng/hoàn của cùng một ván, đếm một lượt,
+  lãi = thưởng − cược. Trò chỉ có thưởng (Ma Sói, Đèn xanh đèn đỏ) lấy lượt chơi từ lịch sử ván; Au đi sần không
+  lưu ván nên không có trong bảng xếp hạng trò chơi. Bảng vàng: mỗi người tối đa một danh hiệu.
+- Lời nhắn được đọc lại bằng TTS sẵn có (`POST /api/tts/generate/:songId`); story gọi tạo giọng ngay khi mở;
+  đồng hồ dừng khi đang đọc nhưng hoạt cảnh vẫn chạy (`is-paused` chỉ dành cho giữ-để-dừng / ẩn tab).
+- **Chia sẻ**: `POST /api/lookback/share { cardKey }` lưu `LookbackShare` (kèm bản chụp `card`, mỗi thẻ một lần,
+  trùng trả 409) và phát `activity_event` `lookback_shared`. Feed Hoạt động trực tiếp tải lại các bài này qua
+  `GET /api/lookback/shares`. `DELETE /api/lookback/share/:cardKey` gỡ bài và phát `lookback_unshared`. Bấm "Xem thẻ" mở story chế độ `shared`.

@@ -82,6 +82,7 @@ app.use('/api/jungle', jungleRoutes);
 app.use('/api/secret-shift', require('./routes/secretShift.routes'));
 app.use('/api/hall', require('./routes/hall.routes'));
 app.use('/api/christmas', require('./routes/christmasGift.routes'));
+app.use('/api/lookback', require('./routes/lookback.routes'));
 
 // Error handling
 app.use(errorHandler);
