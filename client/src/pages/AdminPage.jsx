@@ -116,7 +116,6 @@ const AdminPage = () => {
                 autoEndAt={overview?.autoEndAt}
                 queueCount={playlist.length}
                 queueEndsAt={queueEndsAt}
-                showStart={area !== 'play'}
               />
             </SectionGuard>
           )}

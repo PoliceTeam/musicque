@@ -18,21 +18,20 @@ const useSessionAction = (action) => {
   return [run, busy]
 }
 
-/** Màn chờ khi chưa có phiên: nút mở phiên nằm giữa bốn ngoặc Politetech, là thứ duy nhất cần bấm. */
+/** Màn chờ khi chưa có phiên: nói rõ việc cần làm, nút cỡ thường để màn bé cũng thấy trọn. */
 export const SessionStart = () => {
   const { startSession } = useContext(PlaylistContext)
   const [start, busy] = useSessionAction(startSession)
 
   return (
     <section className='mq-card ad-start'>
-      <PoliteMark size={236} open>
-        <button type='button' className='ad-start__btn' onClick={start} disabled={busy}>
-          <Glyph name='play' size={72} weight={10} />
-          <span>{busy ? 'Đang mở…' : 'Mở phiên'}</span>
-        </button>
-      </PoliteMark>
+      <PoliteMark size={64} />
       <h1>Chưa có phiên nhạc nào đang mở</h1>
       <p>Mở phiên thì cả văn phòng mới order, vote và bid được. Các trò chơi trong phiên cũng bắt đầu theo.</p>
+      <button type='button' className='mq-btn mq-btn--go mq-btn--lg' onClick={start} disabled={busy}>
+        <Glyph name='play' size={18} weight={10} />
+        {busy ? 'Đang mở…' : 'Mở phiên'}
+      </button>
     </section>
   )
 }
@@ -40,9 +39,9 @@ export const SessionStart = () => {
 /**
  * Trạng thái phiên ở sidebar.
  * - queueEndsAt: giờ hết nhạc dự kiến, null khi hàng chờ trống.
- * - showStart: hiện nút mở phiên tại đây (khi màn chờ lớn không có trên trang).
+ * Chưa có phiên thì luôn có nút mở phiên ở đây, kể cả khi màn chờ lớn đang hiện: cột trái luôn trong tầm mắt.
  */
-const SessionManager = ({ now, autoEndAt, queueCount = 0, queueEndsAt, showStart = false }) => {
+const SessionManager = ({ now, autoEndAt, queueCount = 0, queueEndsAt }) => {
   const { currentSession, startSession, endSession } = useContext(PlaylistContext)
   const [start, starting] = useSessionAction(startSession)
   const [end, ending] = useSessionAction(endSession)
@@ -52,11 +51,9 @@ const SessionManager = ({ now, autoEndAt, queueCount = 0, queueEndsAt, showStart
       <section className='mq-card ad-session' aria-label='Phiên phát nhạc'>
         <p className='ad-session__status'><span className='ad-session__dot' aria-hidden='true' />Chưa mở phiên</p>
         <p className='ad-session__note'>Chưa ai order được bài.</p>
-        {showStart && (
-          <button type='button' className='mq-btn mq-btn--go' onClick={start} disabled={starting}>
-            {starting ? 'Đang mở…' : 'Mở phiên'}
-          </button>
-        )}
+        <button type='button' className='mq-btn mq-btn--go' onClick={start} disabled={starting}>
+          {starting ? 'Đang mở…' : 'Mở phiên'}
+        </button>
       </section>
     )
   }

@@ -211,13 +211,9 @@
 .ad-keys kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 6px; background: var(--sp-surface-active); color: var(--sp-text); font-family: inherit; font-size: 12px; font-weight: 700; }
 
 .ad-start { display: grid; align-content: center; justify-items: center; gap: 8px; min-height: 100%; padding: 32px 24px; box-sizing: border-box; text-align: center; }
-.ad-start h1 { margin: 26px 0 0; font-size: 29px; font-weight: 800; letter-spacing: -0.035em; }
+.ad-start h1 { margin: 20px 0 0; font-size: 25px; font-weight: 800; letter-spacing: -0.035em; }
 .ad-start p { max-width: 46ch; margin: 0; color: var(--sp-text-muted); font-size: 15px; line-height: 1.5; text-wrap: balance; }
-.ad-start__btn { display: grid; align-content: center; justify-items: center; gap: 14px; width: 100%; height: 100%; padding: 0; border: 0; background: var(--sp-green); color: #06210f; font-size: 27px; font-weight: 800; letter-spacing: -0.03em; cursor: pointer; transition: background 0.2s ease; }
-.ad-start__btn:hover:not(:disabled) { background: var(--sp-green-hover); }
-.ad-start__btn:hover:not(:disabled) .mq-glyph { transform: scale(1.08); }
-.ad-start__btn .mq-glyph { transition: transform 0.3s var(--mq-spring); }
-.ad-start__btn:disabled { cursor: wait; }
+.ad-start .mq-btn { margin-top: 14px; }
 
 /* ── Số liệu ──────────────────────────────────────────────────────── */
 
@@ -363,6 +359,15 @@
 @media (max-width: 1240px) {
   .ad-shell { grid-template-areas: 'top top' 'side deck' 'side main' 'player player'; }
   .is-mini .ad-volume .ad-range { display: none; }
+  /* Topbar hẹp: nhường chỗ cho bốn tab, không để nhiệt độ đè lên tab cuối. */
+  .ad-shell .mq-weather, .ad-tabs button .mq-glyph { display: none; }
+}
+
+/* Màn thấp (laptop HD trừ thanh trình duyệt): thu bàn phát lại để số liệu bên dưới còn đọc được. */
+@media (max-height: 700px) and (min-width: 861px) {
+  .ad-deck:not(.is-mini, .ad-deck--empty) { grid-template-columns: clamp(210px, calc((100dvh - 470px) * 1.7778), 460px) minmax(0, 1fr); gap: 10px 18px; padding: 14px 16px; }
+  .ad-deck--empty { gap: 12px; min-height: 236px; padding: 14px; }
+  .ad-play { width: 56px; height: 56px; }
 }
 
 @media (max-width: 860px) {
