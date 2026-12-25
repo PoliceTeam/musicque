@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Modal } from 'antd'
 import { useLocation } from 'react-router-dom'
 import { LuckyRainContext } from '../../contexts/luckyRainState'
@@ -6,10 +7,26 @@ import { useAuth } from '../../contexts/AuthContext'
 import Envelope from './Envelope'
 import RewardScene from './RewardScene'
 import { rewardDuration, formatCountdown } from './luckyRainPresentation'
+import { useLuckyRainSlot } from './luckyRainSlot'
 import './lucky-rain.css'
 
+const ribbonLabel = ({ available, claimed, seconds, error }) => {
+  if (error) return 'Kiểm tra lại lịch lì xì'
+  return available && !claimed ? `Nhận lì xì, đợt còn ${seconds}` : `Lì xì tiếp theo sau ${seconds}`
+}
+
+/** Bản gọn trên topbar: chưa có phiên chỉ còn bao lì xì, có phiên thì kèm đồng hồ, tới đợt thì đỏ lên. */
+export function LuckyRainChip({ active, available, claimed, seconds, error, onClick }) {
+  const live = available && !claimed
+  const label = active || error ? ribbonLabel({ available, claimed, seconds, error }) : 'Mưa lì xì trở lại khi phiên nhạc bắt đầu'
+  return <button type='button' className={`lr-chip${live ? ' is-live' : ''}`} onClick={onClick} aria-label={label} title={label}>
+    <Envelope mini />
+    {active && !error && <span>{live && <b>Nhận lì xì</b>}{seconds}</span>}
+  </button>
+}
+
 export function LuckyRainRibbon({ active, available, claimed, seconds, error, onClick }) {
-  return <button type='button' className={`lr-ribbon${available && !claimed ? ' lr-ribbon--live' : ''}`} onClick={onClick} aria-label={error ? 'Kiểm tra lại lịch lì xì' : available && !claimed ? `Nhận lì xì, đợt còn ${seconds}` : `Lì xì tiếp theo sau ${seconds}`}>
+  return <button type='button' className={`lr-ribbon${available && !claimed ? ' lr-ribbon--live' : ''}`} onClick={onClick} aria-label={ribbonLabel({ available, claimed, seconds, error })}>
     <span className='lr-ribbon__icon'><Envelope mini /></span>
     <span className='lr-ribbon__copy'><span className='lr-ribbon__eyebrow'>{available && !claimed ? '✦ MƯA LÌ XÌ ĐANG DIỄN RA' : 'MƯA LÌ XÌ'}</span>
       <strong>{error ? 'Kiểm tra lại lịch lì xì' : !active ? 'Lộc trở lại khi phiên nhạc bắt đầu' : available && !claimed ? 'Một bao lộc đang chờ bạn' : claimed ? 'Đã nhận lộc · Đợt tiếp theo' : 'Lì xì tiếp theo sau'}</strong>
@@ -23,6 +40,7 @@ export default function LuckyRain() {
   const { pathname } = useLocation()
   const { state, now, available, error: stateError, refresh, claim } = useContext(LuckyRainContext)
   const { user, requireAuth } = useAuth()
+  const slot = useLuckyRainSlot()
   const [open, setOpen] = useState(false)
   const [phase, setPhase] = useState('waiting')
   const [reward, setReward] = useState(null)
@@ -95,10 +113,11 @@ export default function LuckyRain() {
   }
 
   if (pathname === '/dev/lucky-rain' || state?.config?.enabled === false || (!state && !stateError)) return null
+  const button = { active: state?.active, available, claimed, seconds, error: stateError, onClick: show }
   return <>
-    <div className={`lr-dock${pathname === '/werewolf' ? ' lr-dock--werewolf' : ''}`}>
-      <LuckyRainRibbon active={state?.active} available={available} claimed={claimed} seconds={seconds} error={stateError} onClick={show} />
-    </div>
+    {slot
+      ? createPortal(<LuckyRainChip {...button} />, slot)
+      : <div className={`lr-dock${pathname === '/werewolf' ? ' lr-dock--werewolf' : ''}`}><LuckyRainRibbon {...button} /></div>}
     {available && !claimed && <div key={state.round.id} className='lr-rain' aria-hidden='true'>
       {Array.from({ length: 9 }, (_, i) => <span key={i} style={{ '--x': `${6 + i * 11}%`, '--delay': `${i * .21}s`, '--tilt': `${(i % 3 - 1) * 20}deg` }}><Envelope mini /></span>)}
     </div>}

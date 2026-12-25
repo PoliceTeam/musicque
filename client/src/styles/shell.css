@@ -43,7 +43,7 @@
   z-index: 60;
   display: grid;
   /* Thẳng hàng với sidebar, nhưng màn hẹp mà sidebar kéo rộng thì nhường chỗ cho ô order. */
-  grid-template-columns: clamp(176px, var(--mq-side-user, var(--mq-side-w)), max(176px, calc(100vw - 880px))) minmax(0, 1fr) auto;
+  grid-template-columns: clamp(176px, var(--mq-side-user, var(--mq-side-w)), max(176px, calc(100vw - 960px))) minmax(0, 1fr) auto;
   column-gap: 8px;
   align-items: center;
 }
@@ -68,6 +68,7 @@
 
 .mq-topbar__center { min-width: 0; }
 .mq-topbar__actions { display: flex; align-items: center; gap: 6px; }
+.mq-topbar__slot { display: contents; }
 .mq-iconbtn.mq-topbar__panel-toggle { display: none; }
 
 .mq-iconbtn {

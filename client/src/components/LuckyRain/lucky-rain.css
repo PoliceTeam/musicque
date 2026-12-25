@@ -16,6 +16,14 @@
 :root[data-theme='dark'] .lr-ribbon { background: #232522; }
 :root[data-theme='dark'] .lr-ribbon__eyebrow, :root[data-theme='dark'] .lr-ribbon__arrow { color: #e9bc77; }
 :root[data-theme='dark'] .lr-ribbon--live { background: linear-gradient(120deg, #3d2922, #24201c); color: #fff2d6; }
+/* Nút gọn trên topbar của AppShell (Home, /admin): không che khối nào bên dưới. */
+.lr-chip { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; height: 38px; padding: 0 9px; border: 0; border-radius: 99px; background: transparent; color: var(--sp-text); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background .15s ease; }
+.lr-chip:hover { background: var(--sp-surface-active); }
+.lr-chip .lr-envelope { width: 20px; height: 25px; }
+.lr-chip b { margin-right: 7px; font-weight: 700; }
+.lr-chip.is-live { padding: 0 15px 0 11px; background: var(--pt-red-deep); color: #fff; }
+.lr-chip.is-live:hover { filter: brightness(1.08); }
+.lr-chip.is-live .lr-envelope { animation: lr-bob 3s ease-in-out infinite; }
 .lr-modal .ant-modal-content { padding: 0; border-radius: 28px; overflow: hidden; background: #17151c; box-shadow: 0 30px 120px #0009; }
 .lr-modal .ant-modal-close { color: #f3dec1a6; top: 15px; right: 15px; border-radius: 50%; }
 .lr-modal .ant-modal-close:hover { color: #fff2d4; background: #ffffff15; }
@@ -169,7 +177,7 @@
   .lr-preview h1 { font-size: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lr-scene *, .lr-ribbon *, .lr-rain > span { animation: none !important; transition: none !important; }
+  .lr-scene *, .lr-ribbon *, .lr-chip *, .lr-rain > span { animation: none !important; transition: none !important; }
   .lr-rain, .lr-stage__coins, .lr-stage__fireworks, .lr-stage__beam { display: none; }
   .lr-scene--revealing .lr-envelope__flap { transform: scaleY(-.65); }
   .lr-scene--revealing .lr-envelope__seal { opacity: 0; }

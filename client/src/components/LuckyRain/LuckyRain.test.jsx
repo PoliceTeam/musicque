@@ -6,6 +6,7 @@ import LuckyRain from './LuckyRain'
 import { LuckyRainContext } from '../../contexts/luckyRainState'
 import { AuthContext } from '../../contexts/AuthContext'
 import { formatCountdown } from './luckyRainPresentation'
+import { setLuckyRainSlot } from './luckyRainSlot'
 
 // Portal/chuyển động antd được kiểm tra trên browser; unit tập trung nghiệp vụ.
 vi.mock('antd', () => ({ Modal: ({ open, children }) => open ? <div role='dialog'>{children}</div> : null }))
@@ -27,6 +28,20 @@ describe('lì xì', () => {
     expect(formatCountdown(-100)).toBe('00:00')
     mount({ available: false })
     expect(screen.getByRole('button', { name: 'Lì xì tiếp theo sau 15:00' })).toBeInTheDocument()
+  })
+
+  it('trang có khung thì nằm gọn trên topbar, không còn thẻ nổi che nội dung', () => {
+    const slot = document.body.appendChild(document.createElement('span'))
+    mount({ available: false })
+    expect(document.querySelector('.lr-dock')).toBeInTheDocument()
+    act(() => setLuckyRainSlot(slot))
+    expect(document.querySelector('.lr-dock')).toBeNull()
+    expect(slot).toHaveTextContent('15:00')
+    fireEvent.click(screen.getByRole('button', { name: 'Lì xì tiếp theo sau 15:00' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    act(() => setLuckyRainSlot(null))
+    expect(document.querySelector('.lr-dock')).toBeInTheDocument()
+    slot.remove()
   })
 
   it('khách phải đăng nhập trước khi nhận, không gửi claim', () => {

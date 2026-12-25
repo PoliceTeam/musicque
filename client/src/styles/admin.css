@@ -352,6 +352,8 @@
   .ad-deck:not(.is-mini, .ad-deck--empty) { gap: 12px 18px; padding: 16px; }
   .ad-deck:not(.is-mini) .ad-deck__title { margin: 6px 0 8px; font-size: 21px; }
   .ad-tabs button { padding: 0 13px; }
+  /* Đủ chỗ cho bốn tab: tới đợt lì xì chỉ còn nút đỏ kèm đồng hồ. */
+  .ad-shell .lr-chip b { display: none; }
   .ad-play { width: 64px; height: 64px; }
   .ad-session .ad-session__elapsed { font-size: 26px; }
   .ad-row { gap: 8px; }

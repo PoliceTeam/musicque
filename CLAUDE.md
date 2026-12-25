@@ -424,6 +424,8 @@ worker. nginx `location /` keeps `asset-sw.js` at `no-cache`, so a new worker is
 - **Side columns are user-resizable** (`ColumnResizer` + `hooks/useColumnWidths.js`), remembered per browser in localStorage
   `musicque_columns`, separately for Home and `/admin`. Defaults stay in CSS (`--mq-side-w` / `--mq-panel-w`); limits are in
   `utils/columnWidths.js`. Anything placed in a side column must read well from the minimum to the maximum width there.
+- **Lucky rain button**: `LuckyRain` lives outside the routes; inside `AppShell` it portals a compact chip into the topbar slot
+  (`luckyRainSlot.js`), elsewhere it falls back to the floating `.lr-dock`. Test UI with `LUCKY_RAIN_ENABLED` on.
 - **Every block is wrapped in `SectionGuard`** (one broken block shows a retry card, the rest keeps working) and every route in
   `PageCrash`. Wrap new blocks and overlays the same way.
 - Guests can read everything but any write goes through `requireAuth(reason)` from

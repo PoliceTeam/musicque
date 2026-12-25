@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import Glyph from '../Brand/Glyph'
 import ColumnResizer from './ColumnResizer'
 import UserMenu from '../Auth/UserMenu'
+import { setLuckyRainSlot } from '../LuckyRain/luckyRainSlot'
 import WeatherHeader from '../Weather/WeatherHeader'
 import { useTheme } from '../../contexts/ThemeContext'
 import useColumnWidths from '../../hooks/useColumnWidths'
@@ -34,6 +35,7 @@ const AppShell = ({ layoutKey = 'home', subtitle = 'Iced Tea Team', center, side
         <div className='mq-topbar__center'>{center}</div>
 
         <div className='mq-topbar__actions'>
+          <span className='mq-topbar__slot' ref={setLuckyRainSlot} />
           <WeatherHeader />
           <Tooltip title={isDark ? 'Giao diện sáng' : 'Giao diện tối'}>
             <button type='button' className='mq-iconbtn' onClick={toggleTheme} aria-label='Đổi giao diện sáng/tối'>
