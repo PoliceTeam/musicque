@@ -94,8 +94,9 @@ reach the instance via `app.set('io', io)` → `req.app.get('io')`.
 ### Ordering: library, search, preview
 `OrderBox` (topbar, `/` focuses it) takes a YouTube link or a song name. Names search the team's own history first:
 `SongLibrary` keeps one document per `youtubeId` with `playCount`, last requester and a diacritics-free `search` string, filled by
-`addSong`. `GET /api/songs/library` is public; `/search` (real YouTube search, 100 quota units a call, cached, capped by
-`YOUTUBE_SEARCH_DAILY_LIMIT`, default 60/day) and `/preview` need a login. `POST /api/songs/:id/play-now` and
+`addSong`. `GET /api/songs/library` is public; `/search` (real YouTube search; Google allows 100 `search.list` calls a day in
+their own bucket, so results are kept 30 days in Mongo (`YoutubeSearch`, empty ones 1 day) and calls are capped by `YOUTUBE_SEARCH_DAILY_LIMIT`,
+default 68/day) and `/preview` need a login. `POST /api/songs/:id/play-now` and
 `GET /api/sessions/overview` are admin only. All YouTube calls go through `api/services/youtube.service.js`.
 
 ### TTS pipeline (the most involved subsystem)
@@ -426,6 +427,8 @@ worker. nginx `location /` keeps `asset-sw.js` at `no-cache`, so a new worker is
   `utils/columnWidths.js`. Anything placed in a side column must read well from the minimum to the maximum width there.
 - **Lucky rain button**: `LuckyRain` lives outside the routes; inside `AppShell` it portals a compact chip into the topbar slot
   (`luckyRainSlot.js`), elsewhere it falls back to the floating `.lr-dock`. Test UI with `LUCKY_RAIN_ENABLED` on.
+- **Order onboarding**: on Home `OrderBox` gets `tour`. First visit spotlights the order box (`OrderIntro`), then `OrderGuide` walks the user inside the
+  panel until their first song is added. Remembered per browser in localStorage `musicque_order_tour` (`utils/orderTour.js`); remove the key to see it again.
 - **Every block is wrapped in `SectionGuard`** (one broken block shows a retry card, the rest keeps working) and every route in
   `PageCrash`. Wrap new blocks and overlays the same way.
 - Guests can read everything but any write goes through `requireAuth(reason)` from

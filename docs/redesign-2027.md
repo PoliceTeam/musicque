@@ -48,11 +48,17 @@ Từ Politetech: bốn màu khối, mỗi màu một việc, và "cây bút" né
 - `GET /api/activity/recent` công khai → `{ events }`: 50 hoạt động gần nhất, giữ trong RAM.
 - `Song.duration` (giây, có thể null), `Song.channel`.
 - `GET /api/songs/library?q=&limit=` công khai → `{ items: [{ youtubeId, title, channel, duration, playCount, lastAddedAt, lastAddedBy, inQueue }] }`; bài team từng order, tìm không dấu.
-- `GET /api/songs/search?q=` cần đăng nhập → `{ items: [{ youtubeId, title, channel, duration, inQueue }], cached, remaining }`; tốn 100 đơn vị quota mỗi lần nên có cache + trần mỗi ngày (`YOUTUBE_SEARCH_DAILY_LIMIT`), hết lượt trả 429.
+- `GET /api/songs/search?q=` cần đăng nhập → `{ items: [{ youtubeId, title, channel, duration, inQueue }], cached, remaining }`; Google chỉ cho 100 lượt tìm mỗi ngày nên kết quả được giữ 30 ngày trong Mongo (`YoutubeSearch`) và có trần mỗi ngày (`YOUTUBE_SEARCH_DAILY_LIMIT`, mặc định 68), hết lượt trả 429.
 - `GET /api/songs/preview?url=` cần đăng nhập → `{ youtubeId, title, channel, duration, embeddable, inQueue }`.
 - `POST /api/songs/:songId/play-now` admin → bỏ bài đang phát, phát ngay bài được chọn. Trả `{ currentSong, playlist }`.
 - `GET /api/sessions/overview` admin → `{ session, autoEndAt, online: { connections, users }, queue: { count, totalSeconds, unknownDurations }, playedCount, votes: { up, down }, bidTotal, contributors: [{ userId, displayName, username, avatarId, color, count }] }`.
 - Socket: admin gửi `player:progress { token, songId, position, duration, playing, speaking }`; server phát `player_progress { songId, position, duration, playing, speaking }`; client gửi `player:sync` để nhận trạng thái gần nhất.
+
+## Hướng dẫn order cho người mới
+
+- `OrderBox` nhận prop `tour` (chỉ Home bật). Trạng thái nhớ theo trình duyệt ở localStorage `musicque_order_tour`: chưa có → `guide` → `done` (`utils/orderTour.js`).
+- Lần đầu: `OrderIntro` chiếu đèn vào ô order kèm ba bước. Nó chờ intro ICE City, cửa sổ khác hoặc người dùng đang gõ dở xong mới hiện (`useOrderTour.js`).
+- Sau đó `OrderGuide` ở đầu bảng order chỉ việc cần làm tiếp theo đúng trạng thái (`guideFor`), tự hết khi thêm được bài đầu tiên. Xem lại bằng "Xem hướng dẫn" ở cuối bảng.
 
 ## Hai cột bên kéo được
 
