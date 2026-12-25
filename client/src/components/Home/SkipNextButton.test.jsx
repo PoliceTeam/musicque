@@ -25,7 +25,7 @@ describe('SkipNextButton', () => {
     await user.click(screen.getByRole('button', { name: 'Next bài này bằng PCs' }))
 
     expect(requireAuth).toHaveBeenCalledWith('Đăng nhập để góp PCs và next bài.')
-    expect(screen.queryByText('Chung PCs để next bài')).not.toBeInTheDocument()
+    expect(screen.queryByText('Chung PC để next bài')).not.toBeInTheDocument()
   })
 
   it('cho user góp toàn bộ phần còn thiếu', async () => {

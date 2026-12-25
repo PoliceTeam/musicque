@@ -1,0 +1,52 @@
+/* ── Tết Nguyên đán: lớp hoa rơi và hình trang trí của thẻ Tết ─────── */
+
+.petalfall { position: fixed; inset: 0; z-index: 1000; width: 100%; height: 100%; pointer-events: none; }
+
+.tet-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  container: tet / inline-size;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tet-scene > * { position: absolute; }
+
+.tet-scene__branch { top: -4px; right: -10px; width: 164px; transform: scaleX(-1); }
+
+.tet-lantern { display: block; transform-origin: 50% 0; animation: tet-sway 4.8s ease-in-out infinite alternate; }
+.tet-lantern--a { display: none; top: -6px; right: 344px; width: 36px; }
+.tet-lantern--b { display: none; top: -16px; right: 250px; width: 32px; animation-duration: 5.6s; animation-delay: -2s; }
+
+.tet-goat { display: none; right: 108px; bottom: -3px; width: 116px; }
+
+/* Giấy vuông treo chéo ghi năm can chi, kiểu dán cửa ngày Tết. */
+.tet-sign { display: none; place-items: center; right: 12px; bottom: 6px; width: 74px; height: 74px; }
+.tet-sign::before { content: ''; position: absolute; inset: 11px; border-radius: 6px; background: var(--pt-yellow); outline: 2px solid var(--pt-yellow); outline-offset: 3px; transform: rotate(45deg); }
+.tet-sign span { position: relative; display: grid; justify-items: center; color: #8f1a17; text-align: center; }
+.tet-sign b { font-size: 14px; font-weight: 800; line-height: 1.02; }
+.tet-sign small { margin-top: 1px; font-size: 11.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* Thẻ hẹp: chỉ giữ cành mai chìm sau chữ. */
+@container tet (max-width: 539px) {
+  .tet-scene__branch { right: -52px; width: 150px; opacity: 0.9; }
+}
+@container tet (min-width: 540px) {
+  .tet-goat { display: block; }
+  .tet-sign { display: grid; }
+}
+@container tet (min-width: 680px) {
+  .tet-lantern--b { display: block; }
+}
+@container tet (min-width: 900px) {
+  .tet-lantern--a { display: block; }
+}
+
+@keyframes tet-sway {
+  from { transform: rotate(-3.5deg); }
+  to { transform: rotate(3.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tet-lantern { animation: none; }
+}

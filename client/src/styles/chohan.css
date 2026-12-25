@@ -109,68 +109,6 @@
   }
 }
 
-/* ── Nút nổi bật ở cột phải Home ───────────────────────────────────── */
-.chohan-cta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 16px;
-  border: none;
-  border-radius: var(--sp-radius-lg);
-  cursor: pointer;
-  color: #fff;
-  text-align: left;
-  background: linear-gradient(135deg, #e2261d 0%, #7a0f16 100%);
-  box-shadow: 0 8px 22px rgba(226, 38, 29, 0.35);
-  transition: transform 0.12s ease, box-shadow 0.2s ease;
-}
-
-.chohan-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(226, 38, 29, 0.45);
-}
-
-.chohan-cta:active {
-  transform: translateY(0);
-}
-
-.chohan-cta__icon {
-  font-size: 26px;
-  line-height: 1;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
-}
-
-.chohan-cta__title {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.chohan-cta__sub {
-  font-size: 12px;
-  opacity: 0.9;
-}
-
-.chohan-cta__badge {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: var(--sp-radius-pill);
-  background: rgba(255, 255, 255, 0.22);
-  white-space: nowrap;
-}
-
-/* Dải trạng thái nhỏ trong panel Home */
-.chohan-mini {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 10px 12px 2px;
-}
-
 .chohan-chip {
   min-width: 26px;
   height: 26px;

@@ -14,7 +14,8 @@ const CHAT_EMOJIS = [
   '🎵', '🎶', '☕', '🍕', '🍜', '🍺', '🧋', '🍰',
 ]
 
-const ChatEmojiPicker = ({ disabled, onSelect }) => {
+/** Dùng chung cho chat phiên nhạc và chat bàn Tiến lên. trigger: hình trên nút mở bảng. */
+const ChatEmojiPicker = ({ disabled, onSelect, trigger = '😊' }) => {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
 
@@ -26,8 +27,16 @@ const ChatEmojiPicker = ({ disabled, onSelect }) => {
       setOpen(false)
     }
 
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
     document.addEventListener('mousedown', handlePointerDown)
-    return () => document.removeEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
   }, [open])
 
   return (
@@ -62,7 +71,7 @@ const ChatEmojiPicker = ({ disabled, onSelect }) => {
           setOpen((current) => !current)
         }}
       >
-        😊
+        {trigger}
       </button>
     </div>
   )

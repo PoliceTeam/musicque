@@ -2,6 +2,7 @@ const Session = require('../models/session.model')
 const { emitActivity } = require('../utils/activityEmitter')
 const chohan = require('./chohan.service')
 const songSkip = require('./songSkip.service')
+const playbackProgress = require('./playbackProgress.service')
 const wordChain = require('./wordChain.service')
 const redLight = require('./redLight.service')
 const luckyRain = require('./luckyRain.service')
@@ -44,6 +45,7 @@ const endActiveSession = async ({
   )
   if (!session) return null
 
+  playbackProgress.clear()
   await stopSessionFeatures(session, io)
 
   if (io) {

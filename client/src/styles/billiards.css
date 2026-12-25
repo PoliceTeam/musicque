@@ -1,63 +1,4 @@
-/* Bi-a 9 bóng — NPC dọn bàn. Dùng token --sp-* của design system chung. */
 
-/* ── Nút ở cột phải Home ───────────────────────────────────────────── */
-.bil-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.bil-cta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 16px;
-  border: none;
-  border-radius: var(--sp-radius-lg);
-  cursor: pointer;
-  color: #fff;
-  text-align: left;
-  background: linear-gradient(135deg, #16955c 0%, #0a4a2c 100%);
-  box-shadow: 0 8px 22px rgba(16, 122, 74, 0.32);
-  transition: transform 0.12s ease, box-shadow 0.2s ease;
-}
-
-.bil-cta:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(16, 122, 74, 0.42);
-}
-
-.bil-cta:active {
-  transform: translateY(0);
-}
-
-.bil-cta__icon {
-  font-size: 26px;
-  line-height: 1;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
-}
-
-.bil-cta__title {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.bil-cta__sub {
-  font-size: 12px;
-  opacity: 0.9;
-}
-
-.bil-cta__badge {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: var(--sp-radius-pill);
-  background: rgba(255, 255, 255, 0.22);
-  white-space: nowrap;
-}
 
 /* ── Overlay xem ván ───────────────────────────────────────────────── */
 .bil-overlay {
@@ -547,13 +488,4 @@
   color: var(--bil-odds-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.bil-block__note {
-  margin-left: 6px;
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--sp-text-faint);
-  text-transform: none;
 }

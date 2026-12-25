@@ -33,7 +33,8 @@ const Fireworks = () => {
     };
 
     const burst = () => {
-      const x = width * (0.15 + Math.random() * 0.7);
+      // Chừa nửa trái cho chữ.
+      const x = width * (0.62 + Math.random() * 0.32);
       const y = height * (0.2 + Math.random() * 0.45);
       const color = COLORS[Math.floor(Math.random() * COLORS.length)];
       const count = 34;

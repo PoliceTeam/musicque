@@ -11,6 +11,7 @@ const { backfillMissingAvatars, syncAdminAccount } = require('./services/auth.se
 const { backfillBalances } = require('./services/coins.service')
 const { ensureIndexes: ensureSignupGrantIndexes } = require('./services/signupGrant.service')
 const Song = require('./models/song.model')
+const songLibrary = require('./services/songLibrary.service')
 const chohan = require('./services/chohan.service')
 const billiards = require('./services/billiards.service')
 const songSkip = require('./services/songSkip.service')
@@ -92,6 +93,14 @@ mongoose
       if (ranked > 0) console.log(`[Coins] Đã đồng bộ rankScore cho ${ranked} bài hát cũ`)
     } catch (error) {
       console.error('[Coins] Backfill lỗi:', error.message)
+    }
+
+    // Đưa các bài order từ trước vào thư viện (idempotent)
+    try {
+      const collected = await songLibrary.backfill()
+      if (collected > 0) console.log(`[Thư viện nhạc] Đã đưa ${collected} bài cũ vào thư viện`)
+    } catch (error) {
+      console.error('[Thư viện nhạc] Backfill lỗi:', error.message)
     }
 
     // Catalog/worker phải sẵn sàng trước khi nhận request chơi đầu tiên.

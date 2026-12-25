@@ -21,12 +21,12 @@ const lightTokens = {
   colorBgBase: '#ffffff',
   colorBgContainer: '#ffffff',
   colorBgElevated: '#ffffff',
-  colorBgLayout: '#f5f5f5',
-  colorText: '#121212',
-  colorTextSecondary: '#6a6a6a',
-  colorTextTertiary: '#9b9b9b',
-  colorBorder: '#e4e4e4',
-  colorBorderSecondary: '#efefef',
+  colorBgLayout: '#e9ecf0',
+  colorText: '#14161a',
+  colorTextSecondary: '#59606b',
+  colorTextTertiary: '#757c88',
+  colorBorder: '#d8dce3',
+  colorBorderSecondary: '#e9ebef',
   colorError: '#e22134',
 };
 

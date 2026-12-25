@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { InputNumber, Popover, message } from 'antd'
 import { useAuth } from '../../contexts/AuthContext'
+import Glyph from '../Brand/Glyph'
+import './now-playing.css'
 
 const QUICK_AMOUNTS = [10, 25, 50]
 
@@ -43,34 +45,34 @@ const SkipNextButton = ({ songId, skipState, onContribute }) => {
   }
 
   const content = (
-    <div className="sp-skip-popover">
-      <div className="sp-skip-popover__balance">
-        Số dư <strong>{balance} PCs</strong> · còn thiếu <strong>{remaining} PCs</strong>
+    <div className="mq-skip-pop">
+      <div className="mq-skip-pop__balance">
+        Số dư <strong>{balance} PC</strong> · còn thiếu <strong>{remaining} PC</strong>
       </div>
-      <div className="sp-skip-popover__quick">
+      <div className="mq-skip-pop__quick">
         {quickAmounts.map((value) => (
           <button
             key={value}
             type="button"
-            className="sp-skip-popover__chip"
+            className="mq-skip-pop__chip"
             onClick={() => submit(value)}
             disabled={loading}
           >
-            {value} PCs
+            {value} PC
           </button>
         ))}
         {maxAmount > 0 && (
           <button
             type="button"
-            className="sp-skip-popover__chip sp-skip-popover__chip--accent"
+            className="mq-skip-pop__chip mq-skip-pop__chip--accent"
             onClick={() => submit(maxAmount)}
             disabled={loading}
           >
-            {maxAmount === remaining ? 'Góp phần còn thiếu' : `Góp hết ${maxAmount} PCs`}
+            {maxAmount === remaining ? 'Góp phần còn thiếu' : `Góp hết ${maxAmount} PC`}
           </button>
         )}
       </div>
-      <div className="sp-skip-popover__custom">
+      <div className="mq-skip-pop__custom">
         <InputNumber
           min={1}
           max={Math.max(1, maxAmount)}
@@ -81,55 +83,48 @@ const SkipNextButton = ({ songId, skipState, onContribute }) => {
         />
         <button
           type="button"
-          className="sp-btn sp-btn--primary sp-btn--sm"
+          className="mq-btn mq-btn--coin mq-btn--sm"
           onClick={() => submit()}
           disabled={maxAmount < 1 || loading}
         >
-          {loading ? 'Đang góp…' : 'Góp PCs'}
+          {loading ? 'Đang góp…' : 'Góp PC'}
         </button>
       </div>
     </div>
   )
 
+  const total = skipState?.total || 0
+  const threshold = skipState?.threshold || 100
+
   return (
-    <div className="sp-skip-next">
-      <div className="sp-skip-next__progress-copy">
-        <strong>{skipState?.total || 0}/{skipState?.threshold || 100} PCs</strong> để next bài!
-      </div>
-      <div
-        className="sp-skip-next__progress"
-        role="progressbar"
-        aria-label="Tiến độ PCs để next bài"
-        aria-valuemin="0"
-        aria-valuemax={skipState?.threshold || 100}
-        aria-valuenow={skipState?.total || 0}
+    <Popover
+      content={content}
+      title="Chung PC để next bài"
+      trigger="click"
+      placement="top"
+      open={open}
+      onOpenChange={handleOpenChange}
+    >
+      <button
+        type="button"
+        className="mq-skip"
+        disabled={triggered}
+        aria-label={triggered ? 'Đang next bài' : 'Next bài này bằng PCs'}
       >
         <span
-          style={{
-            width: `${Math.min(100, ((skipState?.total || 0) / (skipState?.threshold || 100)) * 100)}%`,
-          }}
+          className="mq-skip__fill"
+          role="progressbar"
+          aria-label="Tiến độ PC để next bài"
+          aria-valuemin="0"
+          aria-valuemax={threshold}
+          aria-valuenow={total}
+          style={{ transform: `scaleX(${Math.min(1, total / threshold)})` }}
         />
-      </div>
-      <Popover
-        content={content}
-        title="Chung PCs để next bài"
-        trigger="click"
-        placement="topRight"
-        open={open}
-        onOpenChange={handleOpenChange}
-      >
-        <button
-          type="button"
-          className="sp-skip-next__button"
-          disabled={triggered}
-          aria-label={triggered ? 'Đang next bài' : 'Next bài này bằng PCs'}
-        >
-          <span aria-hidden="true">⏭</span>
-          {triggered ? 'Đang next…' : 'Next bài này!'}
-          {!triggered && <small>MỚI</small>}
-        </button>
-      </Popover>
-    </div>
+        <Glyph name="next" size={15} weight={11} />
+        <span className="mq-skip__label">{triggered ? 'Đang next…' : 'Next bài này'}</span>
+        <span className="mq-skip__count">{total}/{threshold} PC</span>
+      </button>
+    </Popover>
   )
 }
 

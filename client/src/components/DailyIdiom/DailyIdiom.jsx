@@ -1,29 +1,18 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { message } from 'antd';
 import { LikeOutlined, LikeFilled, DislikeOutlined, DislikeFilled } from '@ant-design/icons';
 import { getDailyIdioms, voteIdiom } from '../../services/api';
-import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
+import Glyph from '../Brand/Glyph';
 import './DailyIdiom.css';
 
-// Nhãn ngắn hiển thị bên trái thanh chạy chữ
-const BADGE_LABEL = 'Chân lý ngày mới';
-
-// Tốc độ chạy chữ (pixel / giây) — càng lớn càng nhanh
-const SCROLL_SPEED = 90;
-
+/** "Chân lý ngày mới": một câu tĩnh, một dòng (dài thì hai), kèm thích / không thích. */
 const DailyIdiom = () => {
-  const { isDark } = useTheme();
   const { isAuthenticated, requireAuth } = useAuth();
   // idiom = 1 câu (object {id,text,likes,dislikes,myVote}) chọn ngẫu nhiên trong 8 câu của ngày
   const [idiom, setIdiom] = useState(null);
-  const [date, setDate] = useState('');
   const [failed, setFailed] = useState(false);
   const [voting, setVoting] = useState(false);
-  const [motion, setMotion] = useState({ start: 400, end: -400, duration: 20 });
-
-  const viewportRef = useRef(null);
-  const itemRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +27,6 @@ const DailyIdiom = () => {
         }
         // Random 1 trong 8 câu mỗi lượt truy cập trang
         setIdiom(list[Math.floor(Math.random() * list.length)]);
-        setDate(data.date || '');
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -70,32 +58,10 @@ const DailyIdiom = () => {
       .finally(() => setVoting(false));
   };
 
-  // Đo khung nhìn + chiều rộng câu để tính điểm đầu/cuối và thời lượng chạy
-  useLayoutEffect(() => {
-    const viewport = viewportRef.current;
-    const item = itemRef.current;
-    if (!viewport || !item) return undefined;
-
-    const measure = () => {
-      const viewportW = viewport.offsetWidth;
-      const textW = item.scrollWidth;
-      // Vào từ mép phải (start = +viewportW), khuất hẳn bên trái (end = -textW)
-      const start = viewportW;
-      const end = -textW;
-      const duration = Math.max(6, Math.round((viewportW + textW) / SCROLL_SPEED));
-      setMotion({ start, end, duration });
-    };
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, [idiom]);
-
   // Chưa có dữ liệu hoặc API lỗi → không render gì, không làm vỡ trang chủ
   if (failed || !idiom) return null;
 
-  // Câu trong data có thể xuống dòng (\n). Với banner 1 dòng: thay bằng dấu phẩy,
+  // Câu trong data có thể xuống dòng (\n). Để đọc liền một dòng: thay bằng dấu phẩy,
   // nhưng bỏ qua nếu vế trước đã kết thúc bằng dấu câu để tránh "ai., Uống".
   const text = (idiom.text || '')
     .replace(/\s*\n\s*/g, (m, offset, str) =>
@@ -104,43 +70,11 @@ const DailyIdiom = () => {
     .replace(/\s+/g, ' ')
     .trim();
 
-  const themeVars = {
-    '--di-bg': isDark
-      ? 'linear-gradient(90deg, #2e2216 0%, #1f1f1f 100%)'
-      : 'linear-gradient(90deg, #fff3d6 0%, #fffdf8 100%)',
-    '--di-border': isDark ? '#5c4326' : '#ffe0a3',
-    '--di-badge': isDark ? '#e8a13a' : '#ad6800',
-    '--di-text': isDark ? '#f0e6d6' : '#4a3617',
-    '--di-date': isDark ? '#b89b6e' : '#a68a5b',
-    '--di-start': `${motion.start}px`,
-    '--di-end': `${motion.end}px`,
-    '--di-duration': `${motion.duration}s`,
-  };
-
   return (
-    <div
-      className='daily-idiom'
-      style={themeVars}
-    >
-      <span className='daily-idiom__badge'>
-        <span className='daily-idiom__badge-dot'>✨</span>
-        {BADGE_LABEL}
-      </span>
-      <span className='daily-idiom__divider' />
-      <div
-        className='daily-idiom__viewport'
-        ref={viewportRef}
-      >
-        <div className='daily-idiom__track'>
-          <span
-            className='daily-idiom__item'
-            ref={itemRef}
-          >
-            {text}
-          </span>
-        </div>
-      </div>
-      <span className='daily-idiom__date'>{date}</span>
+    <div className='mq-card daily-idiom' role='note' aria-label='Chân lý ngày mới'>
+      <Glyph name='quote' size={18} weight={11} />
+      <span className='daily-idiom__label'>Chân lý ngày mới</span>
+      <p className='daily-idiom__text' title={text}>{text}</p>
       <div className='daily-idiom__vote'>
         <button
           type='button'

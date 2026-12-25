@@ -1,64 +1,42 @@
 import React, { useContext } from 'react';
 import { PlaylistContext } from '../../contexts/PlaylistContext';
-import { getYouTubeThumbnail } from '../../utils/reactions';
-import { getAvatarColor, getInitials } from '../../utils/avatar';
+import usePlayback from '../../hooks/usePlayback';
+import { cleanTitle } from '../../utils/youtubeLink';
+import { formatDuration } from '../../utils/queue';
+import SongArt from '../Brand/SongArt';
 import SkipNextButton from './SkipNextButton';
+import './now-playing.css';
 
-// Ba vạch equalizer nhấp nháy — dấu hiệu "đang phát" quen thuộc của Spotify
-const Equalizer = () => (
-  <span className="sp-eq" aria-hidden="true">
-    <span />
-    <span />
-    <span />
-  </span>
-);
+/** Thanh phát thu gọn dưới đáy: chỉ trượt lên khi sân khấu đã cuộn khỏi màn hình (visible). */
+const NowPlayingBar = ({ visible = true, onBackToStage }) => {
+  const { currentSong, currentSession, skipState, contributeToSkip, socket } = useContext(PlaylistContext);
+  const playback = usePlayback(socket, currentSong?._id);
 
-const NowPlayingBar = () => {
-  const { currentSong, currentSession, skipState, contributeToSkip } = useContext(PlaylistContext);
+  if (!currentSession || !currentSong) return null;
 
-  if (!currentSession || !currentSong) {
-    return null;
-  }
-
-  const thumbnail = getYouTubeThumbnail(currentSong.youtubeId);
-  const addedBy =
-    currentSong.addedBy?.displayName || currentSong.addedBy?.username || 'Ẩn danh';
+  const addedBy = currentSong.addedBy?.displayName || currentSong.addedBy?.username || 'Ẩn danh';
+  const hasProgress = playback.duration > 0;
 
   return (
-    <div data-testid="now-playing-bar" className="sp-nowplaying">
-      {thumbnail ? (
-        <img className="sp-nowplaying__art" src={thumbnail} alt="" />
-      ) : (
-        <span className="sp-nowplaying__art" style={{ background: 'var(--sp-surface-active)' }} />
-      )}
-
-      <div className="sp-nowplaying__meta">
-        <span className="sp-nowplaying__label">
-          <Equalizer />
-          Đang phát
+    <div data-testid="now-playing-bar" className={`mq-player${visible ? ' is-visible' : ''}`} inert={visible ? undefined : ''}>
+      {hasProgress && (
+        <span className="mq-player__line" aria-hidden="true">
+          <span style={{ transform: `scaleX(${Math.min(1, playback.position / playback.duration)})` }} />
         </span>
-        <div className="sp-track__title" title={currentSong.title}>
-          {currentSong.title}
-        </div>
-        <div className="sp-track__sub">
-          <span className="sp-avatar" style={{ background: getAvatarColor(addedBy), width: 18, height: 18, fontSize: 9 }}>
-            {getInitials(addedBy)}
+      )}
+      <button type="button" className="mq-player__song" onClick={onBackToStage} title="Về sân khấu">
+        <SongArt youtubeId={currentSong.youtubeId} className="mq-player__art" />
+        <span className="mq-player__meta">
+          <span className="mq-player__title">{cleanTitle(currentSong.title)}</span>
+          <span className="mq-player__sub">
+            <span>Đang phát</span> · <span>{addedBy}</span>
           </span>
-          <span>{addedBy}</span>
-          {currentSong.message && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="sp-track__note">“{currentSong.message}”</span>
-            </>
-          )}
-        </div>
-      </div>
-
-      <SkipNextButton
-        songId={currentSong._id}
-        skipState={skipState}
-        onContribute={contributeToSkip}
-      />
+        </span>
+      </button>
+      {hasProgress && (
+        <span className="mq-player__time">{formatDuration(playback.position)} / {formatDuration(playback.duration)}</span>
+      )}
+      <SkipNextButton songId={currentSong._id} skipState={skipState} onContribute={contributeToSkip} />
     </div>
   );
 };

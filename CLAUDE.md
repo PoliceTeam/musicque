@@ -32,7 +32,7 @@ docker compose up -d          # first TTS start is slow — healthcheck start_pe
 
 # Backend
 cd api && npm install && npm run dev      # nodemon; `npm start` for plain node
-# api has NO tests — `npm test` exits 1 by design
+npm test                                  # node --test (Node 20); *.mongo.test.js skip unless their *_TEST_MONGO_URI is set
 
 # Frontend host
 cd client && npm install && npm run dev
@@ -69,7 +69,12 @@ reach the instance via `app.set('io', io)` → `req.app.get('io')`.
 - **Playlist**: server emits `playlist_updated`, `session_updated`; consumed by
   `client/src/contexts/PlaylistContext.jsx`
 - **Activity feed**: `activity_event`, emitted only through `api/utils/activityEmitter.js`
-  (it stamps id + timestamp) — use that helper, never a raw `io.emit('activity_event')`
+  (it stamps id + timestamp) — use that helper, never a raw `io.emit('activity_event')`.
+  It also keeps the last 50 events in RAM, served by `GET /api/activity/recent` so the feed is
+  filled on page load (lost on server restart, by design)
+- **Playback progress**: the admin player emits `player:progress` (token-checked, admin only) about
+  every 2s; the server relays `player_progress` and answers `player:sync` with the extrapolated
+  position (`api/sockets/playback.socket.js`, `api/services/playbackProgress.service.js`)
 - **Chat**: `chat_message` in → persisted → `new_message` broadcast
 - **PoliBoard whiteboard**: room-scoped `join-room` / `draw:start` / `draw:move` /
   `draw:end` / `undo-stroke` / `clear-board` / `cursor:*`. `draw:move` deliberately
@@ -85,6 +90,13 @@ reach the instance via `app.set('io', io)` → `req.app.get('io')`.
   on restart.
 - `api/server.js` runs a self-rescheduling `setTimeout` that wipes all boards at local
   midnight and broadcasts `clear-board`.
+
+### Ordering: library, search, preview
+`OrderBox` (topbar, `/` focuses it) takes a YouTube link or a song name. Names search the team's own history first:
+`SongLibrary` keeps one document per `youtubeId` with `playCount`, last requester and a diacritics-free `search` string, filled by
+`addSong`. `GET /api/songs/library` is public; `/search` (real YouTube search, 100 quota units a call, cached, capped by
+`YOUTUBE_SEARCH_DAILY_LIMIT`, default 60/day) and `/preview` need a login. `POST /api/songs/:id/play-now` and
+`GET /api/sessions/overview` are admin only. All YouTube calls go through `api/services/youtube.service.js`.
 
 ### TTS pipeline (the most involved subsystem)
 `client` → `api /api/tts` → `api/services/tts.service.js` → `tts-service` FastAPI.
@@ -157,7 +169,7 @@ flows use compensating actions: debit first, and on the second step failing, cre
   a session voids the open round and refunds unsettled bets.
 
 Frontend: `ChohanProvider` (reuses PlaylistContext's socket, no second connection) →
-`ChohanPanel` (right-rail CTA + history chips on Home) → `ChohanOverlay` (play) +
+`ChohanPanel` (a row in the sidebar `BetCorner` on Home) → `ChohanOverlay` (play) +
 `ChohanRulesModal`. Balance lives in `AuthContext` (`balance`, `setBalance`,
 `refreshBalance`), shown in the `UserMenu` coin pill. Dice are CSS placeholders
 (`components/Chohan/Dice.jsx`) — **Phase 2** swaps in the real 3D dice/bowl/coin images
@@ -399,17 +411,27 @@ worker. nginx `location /` keeps `asset-sw.js` at `no-cache`, so a new worker is
 - Frontend cross-cutting state lives in `client/src/contexts/`
   (`AuthContext`, `PlaylistContext`, `ThemeContext`). Widgets are self-contained folders
   under `client/src/components/`.
-- **UI is a Spotify-light design system**, not stock antd. Tokens and layout classes live in
-  `client/src/styles/spotify.css` (`--sp-*` variables, `.sp-shell` / `.sp-panel` /
-  `.sp-track` / `.sp-btn` / `.sp-nav`); `ThemeContext` feeds the same palette to antd via
-  `ConfigProvider`. Prefer the `sp-*` classes over inline styles or bare antd `Card`s.
-  Both light and dark are defined — dark keys off `:root[data-theme='dark']`.
+- **UI follows one design system, documented in [docs/redesign-2027.md](docs/redesign-2027.md)** — read it before touching
+  Home or `/admin`. Tokens (`--sp-*`, `--pt-*`, light + dark via `:root[data-theme='dark']`) live in
+  `client/src/styles/spotify.css`; the frame and shared classes (`mq-shell`, `mq-card`, `mq-btn`, `mq-iconbtn`, `mq-empty`…) in
+  `client/src/styles/shell.css`; `ThemeContext` feeds the same palette to antd. The four Politetech colours each have one job:
+  green = playback/primary, blue = people, yellow = Polite Coins, red = live/stop/delete. Icons come from
+  `components/Brand/Glyph.jsx`, not emoji. `.sp-panel` / `.sp-btn` / `.sp-avatar` remain for the game pages.
+- **Home** (`pages/HomePage.jsx`) only composes blocks inside `AppShell`: order box in the topbar, `Stage` + `EventsRow` +
+  queue + `PlayArea` in the middle, sidebar = nav, `BetCorner`, `BreakCorner`, chat (fills the rest of the column), right column =
+  activity feed (full height, a drawer below 1240px). `/admin` uses the same shell with `?tab=economy|content|games`; its
+  `MusicPlayer` must stay a direct child of `.mq-shell` and stay mounted, or the YouTube iframe reloads and music stops.
+- **Side columns are user-resizable** (`ColumnResizer` + `hooks/useColumnWidths.js`), remembered per browser in localStorage
+  `musicque_columns`, separately for Home and `/admin`. Defaults stay in CSS (`--mq-side-w` / `--mq-panel-w`); limits are in
+  `utils/columnWidths.js`. Anything placed in a side column must read well from the minimum to the maximum width there.
+- **Every block is wrapped in `SectionGuard`** (one broken block shows a retry card, the rest keeps working) and every route in
+  `PageCrash`. Wrap new blocks and overlays the same way.
 - Guests can read everything but any write goes through `requireAuth(reason)` from
   `useAuth()`, which opens the shared `AuthModal` instead of erroring. Desktop-first:
   everyone uses a laptop/PC, so narrow-viewport polish is not a priority.
-- Tests exist **only in `client/`** (vitest + React Testing Library + jsdom, setup in
-  `src/test/setup.js`, helpers in `src/test/testUtils.jsx`), and only cover
-  `src/utils/*` and a few `components/Home/*`. There is no backend test harness.
+- Tests: `client/` uses vitest + React Testing Library + jsdom (setup in `src/test/setup.js`, helpers in
+  `src/test/testUtils.jsx`); run it on Node 22 — under Node 26 jsdom loses `localStorage` and unrelated tests fail.
+  `api/` uses the built-in `node --test`.
 - Song ordering derives from `voteScore`, recomputed from the embedded `votes` array in
   `api/models/song.model.js` — never mutate `voteScore` directly.
 
@@ -431,6 +453,10 @@ the files remain: `api/controllers/worldCup.controller.js`,
 `client/src/components/WorldCup/`, `client/src/pages/WorldCupPage.jsx`. The routes are
 not mounted in `api/app.js` and the page is not routed in `client/src/App.jsx`.
 Don't assume it's reachable; re-enabling means restoring both registrations.
+
+**Ca trực bí mật** (Secret Shift) was switched off in December 2026: `api/app.js` no longer mounts `/api/secret-shift`,
+`api/socket.js` no longer registers its handlers, and `/secret-shift` redirects to `/`. The source, its tests and
+`docs/assets/ca-truc-bi-mat-*` remain.
 
 ### Cờ Thú (Jungle / Dou Shou Qi) — PvP 3D + bot
 `/jungle` (sảnh) và `/jungle/:gameId` (bàn). Đây là game **3D đầu tiên** của app
@@ -593,33 +619,32 @@ Rules are pure functions in `client/src/utils/audition.js` (tested); server only
 - **Audio levels are fixed** (`AUDIO` in `auditionConfig.js`: latency 250ms, music 40%, sfx 25%);
   players cannot change them — only mute is stored per device.
 
-### Mùa lễ cuối năm (Giáng sinh / Năm mới) + Hộp quà Giáng sinh
+### Mùa lễ: Giáng sinh → Năm mới → Tết, và quà mỗi ngày
 - **Theme tự bật theo ngày** trên máy người dùng (`client/src/utils/season.js`): `christmas` 1–26/12,
-  `newyear` 27/12–4/1. `ThemeContext` đọc lại mỗi phút, đặt `data-season` trên `<html>` và đưa
-  `season` vào `useTheme()`. Mọi style mùa nằm trong `components/Season/season.css` (dây đèn dưới
-  topbar, tuyết đọng trên menu, nền shell) — chỉ kích hoạt qua `:root[data-season=…]`, hết mùa tự tắt.
-  DEV xem trước bằng `?season=christmas|newyear|off`, `?season=auto` để bỏ.
-- `SeasonBanner` trên HomePage: đếm ngược tới 19:00 24/12 / 0h 1/1, sau mốc chuyển sang lời chúc;
-  Năm mới có pháo hoa canvas (`Fireworks`, tắt khi `prefers-reduced-motion`).
-- **Tuyết** (`SnowFall` → `snowEngine.js`): mùa Giáng sinh bật sẵn mỗi lần mở trang tới hết 26/12; nút ❄️ tắt chỉ
-  trong tab hiện tại (sessionStorage `musicque_season_snow`). Ngoài mùa vẫn mặc định tắt, bật tay thì ra tuyết màu cũ.
-  Engine: 3 lớp chiều sâu, tinh thể 6 cánh vẽ sẵn ra sprite, gió theo đợt, né con trỏ, đọng trên mép
-  `.sp-panel/.sp-topbar/.season-banner/.sp-games > *` và đáy màn hình (heightmap trong `snowPile.js`, có test),
-  xe tuần lộc 45–90s một lần. DEV: `window.__snow.sleighNow()`. Tốc độ tan phải nhỏ hơn tốc độ đọng nhiều,
+  `newyear` 27/12–4/1, `tet` 5/1 tới hết mùng 3. `ThemeContext` đọc lại mỗi phút, đặt `data-season` trên `<html>` và
+  đưa `season` vào `useTheme()`. Style mùa nằm trong `components/Season/season.css` (dây đèn / hoa mai đèn lồng ở mép
+  trên topbar, nền shell), chỉ kích hoạt qua `:root[data-season=…]`, hết mùa tự tắt.
+  DEV xem trước bằng `?season=christmas|newyear|tet|off`, `?season=auto` để bỏ (server vẫn trả mùa theo ngày thật).
+- **Ngày Tết** lấy từ bảng `TET_DATES` (tới 2036), có ở cả `season.js` và `api/utils/christmasGift.js`, có test đối chiếu.
+  Đừng thay bằng `Intl` lịch `chinese`: ICU trả sai năm 2027. Hết bảng thì mùa Tết tự tắt.
+- **Quà mỗi ngày** (`/api/christmas/state|open`, tên route giữ từ hồi chỉ có Giáng sinh): `christmas` 18–26/12
+  (24–25/12 nhân đôi), rồi `newyear` và `tet` nối liền tới hết mùng 3. Mỗi user một hộp/ngày, 10–100 PC theo trọng số, mỗi mùa
+  5 hạng quà riêng. Mùa của một hộp suy từ `dayKey`. Claim `ChristmasGift` unique `(userId, dayKey)` tạo trước, rồi
+  `creditOnce` với operationKey `christmas_gift:<userId>:<dayKey>`; claim chưa cộng được `getState` cộng nốt, kể cả của mùa
+  trước. Ngày luôn tính theo giờ Việt Nam (`vietnamNow`), không phụ thuộc TZ của container.
+- `SeasonBanner` (trong `EventsRow` trên Home) chỉ tính mốc đếm ngược; `SeasonGift` là thẻ quà dùng chung ba mùa, danh sách ngày
+  và hạng quà lấy từ `state.season` / `state.tiers`, không tự tính lại ở client.
+- Mở quà chiếu `GiftRevealOverlay` toàn màn hình theo `event`: hộp quà + tuyết (Giáng sinh), đồng hồ giao thừa + pháo hoa (Năm mới),
+  bao lì xì + hoa mai (Tết). Canvas `giftBurst.js`, tiếng `giftChime.js`; màu/nhãn ở `client/src/utils/christmasGift.js`.
+  DEV xem trước không tốn lượt: `?giftPreview=<hạng>[&noel]` (candy…star, sparkler…firework, seed…lixi).
+- **Hiệu ứng rơi**: mùa Giáng sinh là tuyết (`SnowFall` → `snowEngine.js`), Tết là hoa mai hoa đào (`PetalFall` → `petalEngine.js`),
+  bật sẵn mỗi lần mở trang; nút ở góc Giải lao tắt trong tab hiện tại (sessionStorage `musicque_season_snow`). Ngoài hai mùa mặc định tắt.
+  Tuyết đọng trên mép các khối (`SURFACE_SELECTOR` trong `snowEngine.js`, heightmap `snowPile.js`), xe tuần lộc 45–90s một lần.
+  DEV: `window.__snow.sleighNow()`, `window.__petals.gustNow()`. Tốc độ tan phải nhỏ hơn tốc độ đọng nhiều,
   nếu không tuyết không bao giờ hiện ra (đã gặp).
-- **Hộp quà dưới cây thông** (`/api/christmas/state|open`): 18–26/12 giờ server, mỗi user mở 1 hộp/ngày,
-  10–100 PC theo trọng số `GIFT_TIERS` (`api/utils/christmasGift.js`), 24–25/12 nhân đôi. Claim
-  `ChristmasGift` unique `(userId, dayKey)` tạo trước, rồi `creditOnce` với operationKey
-  `christmas_gift:<userId>:<dayKey>`; claim chưa cộng được `getState` cộng nốt. Ledger type
-  `christmas_gift` là seed grant và được tính vào "đã phát hành" trên dashboard kinh tế. Khoảng ngày ở
-  client (`GIFT_SEASON`) phải khớp server.
-- Mở quà chiếu `GiftRevealOverlay` toàn màn hình (portal, tích tụ ~2.2s → nổ → hiện quà; pháo giấy canvas
-  `giftBurst.js`, chuông Web Audio `giftChime.js`; màu/nhãn theo độ hiếm ở `client/src/utils/christmasGift.js`).
-  DEV xem trước không tốn lượt: `?giftPreview=candy|cookie|sock|bell|star[&noel]`.
-- Mỗi lượt mở là một dòng riêng trong "Hoạt động trực tiếp" (`GiftFeedItem`, activity id `gift-<giftId>` để gộp
-  với danh sách nạp sẵn từ `/state`), có nhãn hên/xui và cảm xúc 🎉😱🤣🫂: `POST /api/christmas/gifts/:id/react`,
-  một người một cảm xúc mỗi hộp (bấm lại = gỡ, không tự thả cho mình), broadcast `christmas_gift_reactions`.
-  Feed giờ hiện mục cả khi chưa có phiên nhạc.
+- Mỗi lượt mở là một dòng riêng trong Hoạt động (`GiftFeedItem`, activity id `gift-<giftId>` để gộp với danh sách nạp sẵn từ
+  `/state`), có nhãn hên/xui và cảm xúc 🎉😱🤣🫂: `POST /api/christmas/gifts/:id/react`, một người một cảm xúc mỗi hộp
+  (bấm lại = gỡ, không tự thả cho mình), broadcast `christmas_gift_reactions`.
 
 ### Lookback cuối năm — banner story trên Home
 `LookbackBanner` (đầu cột giữa Home, chỉ hiện tháng 12 và tháng 1) mở `LookbackStory`: trình xem kiểu

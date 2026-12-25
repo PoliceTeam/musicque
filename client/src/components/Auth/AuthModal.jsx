@@ -1,15 +1,16 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Modal } from 'antd'
 import AuthForm from './AuthForm'
 import { useAuth } from '../../contexts/AuthContext'
 
 /**
  * Modal đăng nhập/đăng ký bật lên khi guest chạm vào hành động cần tài khoản
- * (thêm bài, vote, đánh giá câu nói của ngày).
+ * (thêm bài, vote, đánh giá câu nói của ngày). Lý do trở thành tiêu đề.
  */
 const AuthModal = () => {
   const { authModal, closeAuthModal } = useAuth()
   const [mode, setMode] = useState('login')
+  const bodyRef = useRef(null)
 
   useEffect(() => {
     if (authModal?.mode) setMode(authModal.mode)
@@ -19,23 +20,18 @@ const AuthModal = () => {
     <Modal
       open={Boolean(authModal)}
       onCancel={closeAuthModal}
+      // antd tự kéo focus về khung modal sau khi mở, nên autoFocus của ô nhập bị mất
+      afterOpenChange={(open) => { if (open) bodyRef.current?.querySelector('input')?.focus() }}
       footer={null}
       centered
       destroyOnHidden
-      width={420}
-      styles={{ content: { borderRadius: 12, padding: '32px 28px 24px' } }}
+      width={400}
+      className='mq-auth-modal'
     >
-      <div className='sp-auth__brand'>
-        <span className='sp-brand__mark' aria-hidden='true'>
-          ♪
-        </span>
-        <h2 className='sp-auth__title'>
-          {mode === 'register' ? 'Tạo tài khoản' : 'Đăng nhập để tiếp tục'}
-        </h2>
-        {authModal?.reason && <p className='sp-auth__hint'>{authModal.reason}</p>}
+      <div ref={bodyRef}>
+        <img className='mq-auth-modal__logo' src='/brand/favicon.svg' alt='' width='44' height='44' />
+        <AuthForm mode={mode} onSwitchMode={setMode} onSuccess={closeAuthModal} reason={authModal?.reason} />
       </div>
-
-      <AuthForm mode={mode} onSwitchMode={setMode} onSuccess={closeAuthModal} />
     </Modal>
   )
 }

@@ -1,79 +1,101 @@
 import React, { useContext, useState } from 'react'
-import { Statistic } from 'antd'
+import { Popconfirm } from 'antd'
 import { PlaylistContext } from '../../contexts/PlaylistContext'
+import Glyph from '../Brand/Glyph'
+import PoliteMark from '../Brand/PoliteMark'
+import { formatClock, formatSpan } from '../../utils/queue'
 
-// Phiên được coi là "kết thúc dự kiến" lúc 18:00 — chỉ dùng để đếm ngược cho vui
-const getEndTime = () => {
-  const end = new Date()
-  end.setHours(18, 0, 0, 0)
-  return end.getTime()
-}
-
-const SessionManager = () => {
-  const { currentSession, startSession, endSession } = useContext(PlaylistContext)
-  const [loading, setLoading] = useState(false)
-
-  const run = async (action) => {
+const useSessionAction = (action) => {
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true)
     try {
-      setLoading(true)
       await action()
-    } catch (error) {
-      console.error('Session action failed:', error)
     } finally {
-      setLoading(false)
+      setBusy(false)
     }
   }
+  return [run, busy]
+}
+
+/** Màn chờ khi chưa có phiên: nút mở phiên nằm giữa bốn ngoặc Politetech, là thứ duy nhất cần bấm. */
+export const SessionStart = () => {
+  const { startSession } = useContext(PlaylistContext)
+  const [start, busy] = useSessionAction(startSession)
 
   return (
-    <section className='sp-panel'>
-      <div className='sp-panel__head'>
-        <h2 className='sp-panel__title'>
-          <span aria-hidden='true'>{currentSession ? '🟢' : '⚪'}</span>
-          Phiên phát nhạc
-        </h2>
-      </div>
+    <section className='mq-card ad-start'>
+      <PoliteMark size={236} open>
+        <button type='button' className='ad-start__btn' onClick={start} disabled={busy}>
+          <Glyph name='play' size={72} weight={10} />
+          <span>{busy ? 'Đang mở…' : 'Mở phiên'}</span>
+        </button>
+      </PoliteMark>
+      <h1>Chưa có phiên nhạc nào đang mở</h1>
+      <p>Mở phiên thì cả văn phòng mới order, vote và bid được. Các trò chơi trong phiên cũng bắt đầu theo.</p>
+    </section>
+  )
+}
 
-      <div className='sp-panel__body' style={{ padding: '0 20px 20px' }}>
-        {currentSession ? (
-          <>
-            <p className='sp-muted' style={{ fontSize: 13, margin: '0 0 4px' }}>
-              Bắt đầu lúc {new Date(currentSession.startTime).toLocaleTimeString('vi-VN')}
-            </p>
+/**
+ * Trạng thái phiên ở sidebar.
+ * - queueEndsAt: giờ hết nhạc dự kiến, null khi hàng chờ trống.
+ * - showStart: hiện nút mở phiên tại đây (khi màn chờ lớn không có trên trang).
+ */
+const SessionManager = ({ now, autoEndAt, queueCount = 0, queueEndsAt, showStart = false }) => {
+  const { currentSession, startSession, endSession } = useContext(PlaylistContext)
+  const [start, starting] = useSessionAction(startSession)
+  const [end, ending] = useSessionAction(endSession)
 
-            <Statistic.Timer
-              title='Còn lại đến 18:00'
-              value={getEndTime()}
-              format='HH:mm:ss'
-              type='countdown'
-            />
-
-            <button
-              type='button'
-              className='sp-btn sp-btn--danger'
-              onClick={() => run(endSession)}
-              disabled={loading}
-              style={{ width: '100%', marginTop: 16 }}
-            >
-              Kết thúc phiên
-            </button>
-          </>
-        ) : (
-          <>
-            <p className='sp-muted' style={{ fontSize: 13, margin: '0 0 16px' }}>
-              Hiện không có phiên nào đang diễn ra.
-            </p>
-            <button
-              type='button'
-              className='sp-btn sp-btn--primary'
-              onClick={() => run(startSession)}
-              disabled={loading}
-              style={{ width: '100%' }}
-            >
-              Mở phiên mới
-            </button>
-          </>
+  if (!currentSession) {
+    return (
+      <section className='mq-card ad-session' aria-label='Phiên phát nhạc'>
+        <p className='ad-session__status'><span className='ad-session__dot' aria-hidden='true' />Chưa mở phiên</p>
+        <p className='ad-session__note'>Chưa ai order được bài.</p>
+        {showStart && (
+          <button type='button' className='mq-btn mq-btn--go' onClick={start} disabled={starting}>
+            {starting ? 'Đang mở…' : 'Mở phiên'}
+          </button>
         )}
-      </div>
+      </section>
+    )
+  }
+
+  const startedAt = new Date(currentSession.startTime).getTime()
+  const milestones = [
+    { key: 'start', at: startedAt, label: 'Mở phiên', past: true },
+    queueEndsAt && { key: 'queue', at: queueEndsAt, label: 'Hết nhạc chờ' },
+    autoEndAt && { key: 'end', at: new Date(autoEndAt).getTime(), label: 'Tự kết thúc' },
+  ].filter(Boolean).sort((a, b) => a.at - b.at)
+
+  return (
+    <section className='ad-session is-live' aria-label='Phiên phát nhạc'>
+      <p className='ad-session__status'><span className='ad-session__dot' aria-hidden='true' />Đang phát trực tiếp</p>
+      <p className='ad-session__elapsed'>{formatSpan((now - startedAt) / 1000)}</p>
+      <ol className='ad-session__line'>
+        {milestones.map((item) => (
+          <li key={item.key} className={item.past ? 'is-past' : ''}>
+            <time dateTime={new Date(item.at).toISOString()}>{formatClock(item.at)}</time>
+            <span>{item.label}</span>
+          </li>
+        ))}
+      </ol>
+      <Popconfirm
+        title='Kết thúc phiên nhạc?'
+        description={queueCount > 0
+          ? `Nhạc dừng ngay và hàng chờ đóng lại. ${queueCount} bài chưa phát sẽ không được phát nữa.`
+          : 'Nhạc dừng ngay và không ai order được nữa.'}
+        okText='Kết thúc phiên'
+        cancelText='Để nhạc chạy tiếp'
+        okButtonProps={{ danger: true }}
+        onConfirm={end}
+        placement='rightBottom'
+        overlayClassName='ad-pop'
+      >
+        <button type='button' className='mq-btn ad-session__end' disabled={ending}>
+          {ending ? 'Đang kết thúc…' : 'Kết thúc phiên'}
+        </button>
+      </Popconfirm>
     </section>
   )
 }

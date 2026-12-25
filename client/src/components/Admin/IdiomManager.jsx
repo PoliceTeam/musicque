@@ -1,114 +1,79 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Card, List, Button, Tag, Typography, Space, message, Tooltip } from 'antd';
-import { ReloadOutlined, LikeOutlined, DislikeOutlined } from '@ant-design/icons';
-import { getDailyIdioms, rerollIdioms } from '../../services/api';
-import { useTheme } from '../../contexts/ThemeContext';
+import React, { useCallback, useEffect, useState } from 'react'
+import { message } from 'antd'
+import { getDailyIdioms, rerollIdioms } from '../../services/api'
+import Glyph from '../Brand/Glyph'
 
-const { Text } = Typography;
+const oneLine = (text) => (text || '').replace(/\s+/g, ' ').trim()
 
-// Bỏ xuống dòng để hiển thị gọn trong danh sách
-const oneLine = (s) => (s || '').replace(/\s+/g, ' ').trim();
-
+/** Bộ câu hiện cho cả văn phòng hôm nay, kèm lượt thích và nút đổi bộ khác. */
 const IdiomManager = () => {
-  const { isDark } = useTheme();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [rerolling, setRerolling] = useState(false);
+  const [data, setData] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [rerolling, setRerolling] = useState(false)
 
   const load = useCallback(() => {
-    setLoading(true);
+    setFailed(false)
     getDailyIdioms()
       .then(({ data: res }) => setData(res))
-      .catch(() => message.error('Không tải được danh sách câu hôm nay'))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch(() => setFailed(true))
+  }, [])
 
   useEffect(() => {
-    load();
-  }, [load]);
+    load()
+  }, [load])
 
   const handleReroll = () => {
-    setRerolling(true);
+    setRerolling(true)
     rerollIdioms()
       .then(({ data: res }) => {
-        setData(res);
-        message.success(`Đã đổi bộ câu (còn ${res.remainingRerolls} lượt)`);
+        setData(res)
+        message.success(`Đã đổi bộ câu, còn ${res.remainingRerolls} lượt`)
       })
       .catch((err) => {
-        const msg = err?.response?.data?.message || 'Không re-roll được';
-        message.warning(msg);
-        // Nếu hết lượt, cập nhật lại số liệu từ server
-        if (err?.response?.status === 429) load();
+        message.warning(err?.response?.data?.message || 'Không đổi được bộ câu')
+        // Hết lượt: lấy lại số lượt thật từ server
+        if (err?.response?.status === 429) load()
       })
-      .finally(() => setRerolling(false));
-  };
+      .finally(() => setRerolling(false))
+  }
 
-  const remaining = data?.remainingRerolls ?? 0;
-  const idioms = data?.idioms || [];
+  const remaining = data?.remainingRerolls ?? 0
+  const idioms = data?.idioms || []
 
   return (
-    <Card
-      title='Câu hôm nay'
-      loading={loading}
-      extra={
-        <Space size={8}>
-          <Text type='secondary' style={{ fontSize: 12 }}>
-            {data?.date} · còn {remaining} lượt
-          </Text>
-          <Tooltip title={remaining > 0 ? 'Đổi sang bộ 8 câu khác' : 'Đã hết lượt hôm nay'}>
-            <Button
-              size='small'
-              icon={<ReloadOutlined />}
-              loading={rerolling}
-              disabled={remaining <= 0}
-              onClick={handleReroll}
-            >
-              Re-roll
-            </Button>
-          </Tooltip>
-        </Space>
-      }
-    >
-      <List
-        size='small'
-        dataSource={idioms}
-        rowKey={(it) => it.id}
-        renderItem={(it, idx) => (
-          <List.Item
-            style={{ alignItems: 'flex-start', gap: 8 }}
-            actions={[
-              <Tag
-                key='like'
-                color={it.likes > 0 ? 'green' : 'default'}
-                style={{ margin: 0 }}
-              >
-                <LikeOutlined /> {it.likes}
-              </Tag>,
-              <Tag
-                key='dislike'
-                color={it.dislikes > 0 ? 'red' : 'default'}
-                style={{ margin: 0 }}
-              >
-                <DislikeOutlined /> {it.dislikes}
-              </Tag>,
-            ]}
-          >
-            <Space align='start' size={8}>
-              <Text
-                type='secondary'
-                style={{ fontVariantNumeric: 'tabular-nums', minWidth: 18 }}
-              >
-                {idx + 1}.
-              </Text>
-              <Text style={{ color: isDark ? '#d9d9d9' : '#333' }}>
-                {oneLine(it.text)}
-              </Text>
-            </Space>
-          </List.Item>
-        )}
-      />
-    </Card>
-  );
-};
+    <section className='mq-card ad-idioms'>
+      <header className='mq-head'>
+        <div>
+          <h2 className='mq-head__title'>Câu hôm nay</h2>
+          <span className='mq-head__meta'>Trang chủ hiện ngẫu nhiên một trong {idioms.length || 8} câu này</span>
+        </div>
+        <div className='mq-head__end'>
+          <span className='mq-head__meta'>{remaining > 0 ? `Còn ${remaining} lượt đổi` : 'Hết lượt đổi hôm nay'}</span>
+          <button type='button' className='mq-btn' onClick={handleReroll} disabled={!data || rerolling || remaining <= 0}>
+            {rerolling ? 'Đang đổi…' : 'Đổi bộ khác'}
+          </button>
+        </div>
+      </header>
 
-export default IdiomManager;
+      {failed && (
+        <div className='mq-empty'>
+          <strong>Không tải được bộ câu</strong>
+          <button type='button' className='mq-btn mq-btn--sm' onClick={load}>Thử lại</button>
+        </div>
+      )}
+      {!failed && !data && <div className='mq-empty'>Đang tải bộ câu…</div>}
+
+      <ol className='ad-idioms__list'>
+        {idioms.map((idiom) => (
+          <li key={idiom.id}>
+            <p>{oneLine(idiom.text)}</p>
+            <span className={idiom.likes > 0 ? 'is-liked' : ''} aria-label={`${idiom.likes} thích`}><Glyph name='up' size={13} weight={15} />{idiom.likes}</span>
+            <span className={idiom.dislikes > 0 ? 'is-disliked' : ''} aria-label={`${idiom.dislikes} không thích`}><Glyph name='down' size={13} weight={15} />{idiom.dislikes}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+export default IdiomManager

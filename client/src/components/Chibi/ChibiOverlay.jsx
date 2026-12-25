@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Environment, useAnimations, useGLTF } from '@react-three/drei'
+import { useAnimations, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import ErrorBoundary from '../ErrorBoundary'
 
@@ -170,16 +170,7 @@ function ChibiCanvas() {
     <div
       className="chibi-overlay"
       aria-hidden="true"
-      style={{
-        position: 'fixed',
-        right: 0,
-        bottom: 0,
-        width: 'min(64vh, 560px)',
-        aspectRatio: String(FRAME_ASPECT),
-        // Dưới zIndexPopupBase của antd (1000) để không vẽ đè lên Modal/Drawer.
-        zIndex: 900,
-        pointerEvents: 'none',
-      }}
+      style={{ aspectRatio: String(FRAME_ASPECT) }}
     >
       <Canvas
         dpr={[1, 1.75]}
@@ -194,18 +185,11 @@ function ChibiCanvas() {
         }}
         style={{ width: '100%', height: '100%', background: 'transparent' }}
       >
-        <ambientLight intensity={1} />
-        <hemisphereLight intensity={0.7} color="#ffffff" groundColor="#888888" />
+        {/* Chỉ dùng đèn dựng sẵn: Environment của drei tải HDR từ CDN ngoài, mạng nội bộ chặn là lỗi. */}
+        <ambientLight intensity={1.15} />
+        <hemisphereLight intensity={0.9} color="#ffffff" groundColor="#888888" />
         <directionalLight position={[2.5, 4, 3]} intensity={1.45} />
         <directionalLight position={[-2.5, 2, 1]} intensity={0.55} />
-        {/*
-          Environment tải HDR từ CDN ngoài (raw.githack.com) và có thể bị chặn
-          trong mạng nội bộ. Suspense RIÊNG để nó không giữ chân model: model
-          hiện ngay, ánh sáng môi trường ghép vào sau nếu tải được.
-        */}
-        <Suspense fallback={null}>
-          <Environment preset="city" environmentIntensity={0.25} />
-        </Suspense>
         <Suspense fallback={null}>
           <Dancers />
         </Suspense>
@@ -220,7 +204,7 @@ export default function ChibiOverlay() {
 
   // <Canvas> đẩy cả lỗi lẫn suspend ra ngoài chính nó
   // ("if (error) throw error" / "if (block) throw block"), nên cần cả hai lớp:
-  // ErrorBoundary để model/HDR hỏng không làm trắng trang, và Suspense để
+  // ErrorBoundary để model hỏng không làm trắng trang, và Suspense để
   // promise thoát ra có chỗ đỡ thay vì dội lên tận gốc cây React.
   return (
     <ErrorBoundary label="ChibiOverlay">

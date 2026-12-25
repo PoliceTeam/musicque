@@ -418,15 +418,6 @@
 }
 .rl-rules > .sp-btn { width: 100%; }
 
-.sp-quicktoys__btn--redlight {
-  color: #b42318 !important;
-  background: rgba(226, 61, 61, 0.16) !important;
-}
-.sp-quicktoys__btn--redlight.is-active {
-  border-color: #1fa85a;
-  background: rgba(31, 168, 90, 0.18) !important;
-}
-
 @keyframes rl-hop {
   to { transform: translateY(-5px); }
 }

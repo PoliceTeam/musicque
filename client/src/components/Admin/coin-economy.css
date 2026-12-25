@@ -1,347 +1,96 @@
-.coin-economy-modal .ant-modal-content {
-  overflow: hidden;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--sp-border) 72%, #d3a73f 28%);
-  border-radius: 8px;
-  background: var(--sp-surface);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.34);
-}
-
-.coin-economy-modal .ant-modal-close {
-  top: 18px;
-  right: 18px;
-  color: var(--sp-text-secondary);
-}
-
-.coin-economy__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 24px 56px 20px 24px;
-  border-bottom: 1px solid var(--sp-border);
-  background:
-    linear-gradient(110deg, rgba(211, 167, 63, 0.12), transparent 42%),
-    var(--sp-surface);
-}
-
-.coin-economy__title {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.coin-economy__title-icon {
-  display: grid;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  border: 1px solid rgba(211, 167, 63, 0.45);
-  border-radius: 8px;
-  color: #d3a73f;
-  background: rgba(211, 167, 63, 0.1);
-  font-size: 22px;
-}
-
-.coin-economy__eyebrow,
-.coin-economy__section-title span,
-.coin-economy__flow-head span {
-  color: var(--sp-text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.coin-economy__title h2 {
-  margin: 2px 0 1px;
-  color: var(--sp-text);
-  font-size: 22px;
-  line-height: 1.2;
-}
-
-.coin-economy__title p {
-  margin: 0;
-  color: var(--sp-text-secondary);
-  font-size: 13px;
-}
-
-.coin-economy__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 4px;
-}
-
-.coin-economy__controls .ant-segmented {
-  background: var(--sp-surface-soft);
-}
-
-.coin-economy__content {
-  box-sizing: border-box;
-  display: flex;
-  max-height: min(680px, calc(100vh - 150px));
-  flex-direction: column;
-  gap: 20px;
-  overflow-y: auto;
-  padding: 22px 24px 26px;
-}
-
-.coin-economy__alert {
-  margin: 16px 24px 0;
-}
-
-.coin-economy__hero-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.coin-economy__metric {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 14px;
-  border: 1px solid var(--sp-border);
-  border-radius: 8px;
-  background: var(--sp-surface-soft);
-}
-
-.coin-economy__metric-icon {
-  display: grid;
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 7px;
-  color: var(--sp-text-secondary);
-  background: var(--sp-surface);
-  font-size: 16px;
-}
-
-.coin-economy__metric > div {
-  min-width: 0;
-}
-
-.coin-economy__metric-label,
-.coin-economy__metric-note {
-  display: block;
-  overflow: hidden;
-  color: var(--sp-text-secondary);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.coin-economy__metric strong {
-  display: block;
-  margin: 3px 0 1px;
-  color: var(--sp-text);
-  font-size: 21px;
-  line-height: 1.15;
-}
-
-.coin-economy__metric strong small {
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.coin-economy__metric--supply .coin-economy__metric-icon,
-.coin-economy__metric--positive .coin-economy__metric-icon {
-  color: #25b985;
-  background: rgba(37, 185, 133, 0.12);
-}
-
-.coin-economy__metric--negative .coin-economy__metric-icon,
-.coin-economy__metric--spent .coin-economy__metric-icon {
-  color: #f05f68;
-  background: rgba(240, 95, 104, 0.12);
-}
-
-.coin-economy__metric--issued .coin-economy__metric-icon,
-.coin-economy__metric--wager .coin-economy__metric-icon {
-  color: #d3a73f;
-  background: rgba(211, 167, 63, 0.12);
-}
-
-.coin-economy__metric--payout .coin-economy__metric-icon,
-.coin-economy__metric--refund .coin-economy__metric-icon {
-  color: #5b9cf0;
-  background: rgba(91, 156, 240, 0.12);
-}
-
-.coin-economy__flows,
-.coin-economy__users {
-  border-top: 1px solid var(--sp-border);
-  padding-top: 18px;
-}
-
-.coin-economy__flow-head,
-.coin-economy__section-title {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 10px;
-}
-
-.coin-economy__flow-head div,
-.coin-economy__section-title div {
+/* Kho bạc Polite Coins. Hai màu cột đã kiểm bằng trình kiểm bảng màu trên cả nền sáng và tối. */
+.ce {
+  --ce-in: #3d7dee;
+  --ce-out: #c98500;
+  container: ce / inline-size;
   display: flex;
   flex-direction: column;
-}
-
-.coin-economy__flow-head strong,
-.coin-economy__section-title strong {
-  color: var(--sp-text);
-  font-size: 15px;
-}
-
-.coin-economy__flow-head .coin-economy__tracking,
-.coin-economy__section-title > span {
-  color: var(--sp-text-secondary);
-  font-size: 11px;
-  font-weight: 500;
-  text-transform: none;
-}
-
-.coin-economy__flow-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
+.ce h2, .ce h3, .ce p { margin: 0; }
+.ce-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.coin-economy__flow-grid .coin-economy__metric {
-  padding: 11px;
+.ce-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; }
+.ce-head h2 { color: var(--sp-text); font-size: 19px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.25; }
+.ce-head p { margin-top: 2px; color: var(--sp-text-muted); font-size: 13px; }
+.ce-head__controls { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+
+.ce-body { display: flex; flex-direction: column; gap: 8px; transition: opacity 0.2s ease; }
+.ce-body[aria-busy='true'] { opacity: 0.55; }
+.ce-loading { display: grid; place-items: center; min-height: 260px; }
+
+.ce-figures { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; }
+.ce-figure { display: flex; flex-direction: column; min-width: 0; padding: 16px 18px; border-radius: var(--sp-radius-lg); background: var(--sp-surface); color: var(--sp-text); }
+.ce-figure.is-supply { background: var(--pt-yellow); color: var(--pt-yellow-on); }
+.ce-figure__label { font-size: 14px; font-weight: 700; }
+.ce-figure__value { margin-top: 18px; font-size: clamp(27px, 4.6cqi, 44px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; white-space: nowrap; }
+.ce-figure__value small { font-size: 0.5em; font-weight: 700; letter-spacing: 0; }
+.ce-figure__note { margin-top: 4px; color: var(--sp-text-muted); font-size: 13px; line-height: 1.35; }
+.is-supply .ce-figure__note { color: inherit; }
+
+.ce-block { padding: 18px 20px; }
+.ce-block__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.ce-block__head h3 { color: var(--sp-text); font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.ce-block__head span, .ce-quiet, .ce-none { color: var(--sp-text-muted); font-size: 13px; }
+.ce-none { padding: 24px 0; text-align: center; }
+.ce-quiet { padding-top: 12px; line-height: 1.5; }
+
+.ce table { width: 100%; border-collapse: collapse; color: var(--sp-text); font-size: 14px; font-variant-numeric: tabular-nums; }
+.ce th, .ce td { padding: 0; font-weight: 400; text-align: left; }
+.ce thead th { height: 34px; color: var(--sp-text-muted); font-size: 13px; }
+.ce thead b { color: var(--sp-text); font-weight: 700; }
+.ce tbody th { font-weight: 600; }
+
+/* Hai nhánh cột tựa lưng vào một trục, cùng thang đo nên so được trái với phải. */
+.ce-flow { table-layout: fixed; }
+.ce-flow th:first-child { width: 132px; }
+.ce-flow th.ce-flow__net { width: 122px; }
+.ce-flow .ce-flow__out { padding-right: 0; border-right: 1px solid var(--sp-border-strong); text-align: right; }
+.ce-flow thead .ce-flow__out { padding-right: 10px; }
+.ce-flow thead .ce-flow__in { padding-left: 10px; }
+.ce-flow thead :is(.ce-flow__out, .ce-flow__in) { border-color: transparent; }
+.ce-flow .ce-flow__net { font-weight: 600; text-align: right; }
+.ce-flow thead .ce-flow__net { font-weight: 400; }
+.ce-flow tbody tr:hover > * { background: var(--sp-surface-hover); }
+.ce-flow tbody tr > *:first-child { border-radius: 8px 0 0 8px; }
+.ce-flow tbody tr > *:last-child { padding-right: 8px; border-radius: 0 8px 8px 0; }
+.ce-key { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 3px; }
+.ce-key--out { background: var(--ce-out); }
+.ce-key--in { background: var(--ce-in); }
+
+.ce-bar { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; border-radius: 6px; }
+.ce-bar--out { flex-direction: row-reverse; }
+.ce-bar__fill { flex: 0 0 auto; min-width: 2px; height: 16px; background: var(--ce-in); border-radius: 0 4px 4px 0; transition: width 0.45s var(--mq-ease); }
+.ce-bar--out .ce-bar__fill { background: var(--ce-out); border-radius: 4px 0 0 4px; }
+.ce-bar:hover .ce-bar__fill { filter: brightness(1.12); }
+.ce-bar__value { font-size: 13px; font-weight: 600; }
+.ce-bar__none { display: block; padding: 0 9px; color: var(--sp-text-muted); font-size: 13px; }
+.ce-tip { display: grid; gap: 2px; font-size: 13px; }
+
+.ce-users th:not(:first-child), .ce-users td { width: 15%; text-align: right; }
+.ce-users td { font-weight: 600; }
+.ce-users tbody tr:hover > * { background: var(--sp-surface-hover); }
+.ce-users tbody tr > *:first-child { border-radius: 8px 0 0 8px; }
+.ce-users tbody tr > *:last-child { padding-right: 8px; border-radius: 0 8px 8px 0; }
+.ce-users thead th:last-child { padding-right: 8px; }
+.ce-user { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 8px; }
+.ce-user__rank { width: 20px; color: var(--sp-text-muted); font-weight: 700; text-align: center; }
+.ce-user__name { display: grid; min-width: 0; line-height: 1.35; }
+.ce-user__name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-user__name span { color: var(--sp-text-muted); font-size: 12.5px; font-weight: 400; }
+.ce-users .is-up { color: var(--pt-green-ink); }
+.ce-users .is-down { color: var(--pt-red-ink); }
+
+/* Bản trong modal: nền xám để các khối tách nhau như ngoài trang. */
+.coin-economy-modal .ant-modal-content { padding: 8px; background: var(--sp-bg); }
+.coin-economy-modal .ce { max-height: calc(100vh - 80px); overflow-y: auto; }
+.coin-economy-modal .ce-head { padding-right: 56px; }
+
+@container ce (max-width: 620px) {
+  .ce-figures { grid-template-columns: 1fr; }
+  .ce-flow .ce-flow__net { display: none; }
 }
 
-.coin-economy__flow-grid .coin-economy__metric strong {
-  font-size: 17px;
-}
-
-.coin-economy__user-list {
-  overflow: hidden;
-  border: 1px solid var(--sp-border);
-  border-radius: 8px;
-}
-
-.coin-economy__user-row {
-  display: grid;
-  grid-template-columns: 30px minmax(150px, 1fr) 86px 86px 100px;
-  min-height: 56px;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--sp-border);
-}
-
-.coin-economy__user-row:last-child {
-  border-bottom: 0;
-}
-
-.coin-economy__rank {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  place-items: center;
-  border-radius: 6px;
-  color: #d3a73f;
-  background: rgba(211, 167, 63, 0.1);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.coin-economy__identity,
-.coin-economy__user-flow {
-  min-width: 0;
-}
-
-.coin-economy__identity strong,
-.coin-economy__identity span,
-.coin-economy__user-flow span,
-.coin-economy__user-flow strong {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.coin-economy__identity strong {
-  color: var(--sp-text);
-  font-size: 13px;
-}
-
-.coin-economy__identity span,
-.coin-economy__user-flow span {
-  color: var(--sp-text-secondary);
-  font-size: 10px;
-}
-
-.coin-economy__user-flow strong {
-  margin-top: 2px;
-  font-size: 12px;
-}
-
-.coin-economy__user-flow--in strong,
-.coin-economy__net.is-positive {
-  color: #25b985;
-}
-
-.coin-economy__user-flow--out strong,
-.coin-economy__net.is-negative {
-  color: #f05f68;
-}
-
-.coin-economy__net {
-  text-align: right;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.coin-economy__empty {
-  padding: 34px 16px;
-  border: 1px dashed var(--sp-border);
-  border-radius: 8px;
-  color: var(--sp-text-secondary);
-  text-align: center;
-}
-
-@media (max-width: 1180px) {
-  .coin-economy-modal {
-    max-width: calc(100vw - 32px);
-  }
-
-  .coin-economy__header {
-    flex-direction: column;
-  }
-
-  .coin-economy__controls {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .coin-economy__flow-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .coin-economy__content {
-    max-height: calc(100vh - 230px);
-  }
-}
-
-@media (max-width: 900px) {
-  .coin-economy__hero-metrics {
-    grid-template-columns: 1fr;
-  }
-
-  .coin-economy__user-row {
-    grid-template-columns: 30px minmax(120px, 1fr) 74px 74px;
-  }
-
-  .coin-economy__net {
-    display: none;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .ce-bar__fill, .ce-body { transition: none; }
 }

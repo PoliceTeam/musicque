@@ -1,0 +1,29 @@
+/* Trang chủ: sân khấu → sự kiện mùa → hàng chờ và khu vui chơi (đứng cạnh nhau khi màn đủ rộng). */
+
+.mq-home__stage { position: relative; flex: 0 0 auto; }
+
+/* Đôi linh vật nhảy ở góc phải sân khấu. Bề ngang quyết định cỡ model (tỉ lệ khung khoá trong JSX).
+   Cột hẹp: cỡ nhỏ, chỉ hàng nút phải nhường chỗ, tên bài vẫn dùng trọn bề ngang. */
+.mq-home__stage .chibi-overlay { position: absolute; right: 0; bottom: 0; display: none; width: 200px; pointer-events: none; }
+
+@container main (min-width: 760px) {
+  .mq-home__stage .chibi-overlay { display: block; }
+  .mq-home__stage .mq-stage__foot { max-width: calc(100% - 150px); }
+}
+@container main (min-width: 980px) {
+  .mq-home__stage .chibi-overlay { right: 4px; width: 320px; }
+  .mq-home__stage .mq-stage { padding-right: 292px; }
+  .mq-home__stage .mq-stage__foot { max-width: none; }
+}
+@container main (min-width: 1180px) {
+  .mq-home__stage .chibi-overlay { right: 20px; width: 380px; }
+  .mq-home__stage .mq-stage { padding-right: 372px; }
+}
+
+.mq-home__floor { display: grid; align-items: start; gap: 8px; }
+.mq-home__play { min-width: 0; container: main / inline-size; }
+
+@container main (min-width: 1180px) {
+  .mq-home__floor { grid-template-columns: minmax(0, 1fr) 420px; }
+  .mq-home__queue { container: main / inline-size; }
+}

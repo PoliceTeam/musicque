@@ -1,0 +1,17 @@
+/* Góc tài khoản dùng ở topbar của mọi trang, nên không dựa vào .mq-shell bao ngoài. */
+
+.mq-user { display: flex; align-items: center; flex: 0 0 auto; gap: 6px; }
+
+.mq-coin, .mq-account { display: inline-flex; align-items: center; flex: 0 0 auto; height: 38px; box-sizing: border-box; border: 0; border-radius: 99px; font-family: inherit; white-space: nowrap; }
+
+.mq-coin { gap: 7px; padding: 0 14px 0 8px; background: var(--pt-yellow); color: var(--pt-yellow-on); font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mq-coin img { display: block; }
+.mq-coin small { margin-left: -3px; font-size: 12px; font-weight: 700; }
+
+.mq-account { min-width: 0; gap: 8px; padding: 0 12px 0 4px; background: var(--sp-surface); color: var(--sp-text); font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background 0.15s ease; }
+.mq-account:hover, .mq-account.ant-dropdown-open { background: var(--sp-surface-active); }
+.mq-account > .mq-glyph { color: var(--sp-text-muted); }
+.mq-account .mq-account__name { display: block; max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
+.mq-account__role { padding: 1px 7px; border-radius: 99px; background: var(--pt-blue-soft); color: var(--pt-blue-ink); font-size: 11.5px; }
+
+.mq-account-btn { min-height: 38px; padding: 0 16px; font-family: inherit; }

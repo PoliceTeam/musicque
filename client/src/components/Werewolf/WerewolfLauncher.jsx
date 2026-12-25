@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React from 'react'
 import { getWerewolfSummary } from '../../services/api'
-import './werewolf-launcher.css'
+import PlayTile from '../Play/PlayTile'
+import usePoll from '../Play/usePoll'
 
 const POLL_MS = 15_000
 
@@ -19,39 +19,15 @@ const statusOf = (summary) => {
   return { tone: 'idle', text: 'Làng trống · mở sảnh ngay' }
 }
 
-// Thẻ gọi vào Ma Sói ở sidebar Home: trời đêm, trăng tròn, bóng sói + trạng thái trực tiếp.
-const WerewolfLauncher = () => {
-  const navigate = useNavigate()
-  const [summary, setSummary] = useState(null)
-
-  useEffect(() => {
-    let alive = true
-    const load = () => getWerewolfSummary().then(({ data }) => alive && setSummary(data)).catch(() => {})
-    load()
-    const id = window.setInterval(load, POLL_MS)
-    return () => {
-      alive = false
-      window.clearInterval(id)
-    }
-  }, [])
-
-  const status = statusOf(summary)
-
-  return (
-    <button type='button' className={`ww-launch is-${status.tone}`} onClick={() => navigate('/werewolf')} aria-label='Vào chơi Ma Sói'>
-      <span className='ww-launch__stars' aria-hidden='true' />
-      <span className='ww-launch__moon' aria-hidden='true' />
-      <span className='ww-launch__wolf' aria-hidden='true'>🐺</span>
-      <span className='ww-launch__fog' aria-hidden='true' />
-      <span className='ww-launch__copy'>
-        <span className='ww-launch__eyebrow'>MỚI · NHIỀU NGƯỜI CHƠI</span>
-        <strong className='ww-launch__title'>MA SÓI</strong>
-        <span className='ww-launch__tagline'>Đêm nay ai là sói?</span>
-        <span className='ww-launch__status'><i />{status.text}</span>
-      </span>
-      <span className='ww-launch__cta' aria-hidden='true'>Vào làng →</span>
-    </button>
-  )
-}
+const WerewolfLauncher = () => (
+  <PlayTile
+    color='red'
+    name='Ma Sói'
+    label='Vào chơi Ma Sói'
+    status={statusOf(usePoll(getWerewolfSummary, POLL_MS))}
+    art={<img className='play-art--wolf' src='/play/wolf.webp' alt='' width='314' height='320' />}
+    to='/werewolf'
+  />
+)
 
 export default WerewolfLauncher

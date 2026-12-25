@@ -1,157 +1,32 @@
-.daily-idiom {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 46px;
-  padding: 0 4px 0 16px;
-  margin-bottom: 20px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--di-border);
-  background: var(--di-bg);
-}
+.daily-idiom { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px 4px 18px; box-sizing: border-box; }
+.daily-idiom > .mq-glyph { color: var(--sp-text-faint); }
+.daily-idiom__label { flex: 0 0 auto; color: var(--sp-text-muted); font-size: 13px; }
+.daily-idiom__text { display: -webkit-box; flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--sp-text); font-size: 14px; font-weight: 600; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
-.daily-idiom__badge {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--di-badge);
-}
-
-.daily-idiom__badge-dot {
-  font-size: 13px;
-  line-height: 1;
-}
-
-/* Vạch ngăn giữa badge và phần chữ chạy */
-.daily-idiom__divider {
-  flex: 0 0 auto;
-  width: 1px;
-  height: 20px;
-  background: var(--di-border);
-}
-
-.daily-idiom__viewport {
-  position: relative;
-  flex: 1 1 auto;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent 100%
-  );
-}
-
-.daily-idiom__track {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-  will-change: transform;
-  /* Bắt đầu ngoài mép phải để không "chớp" trước khi animation chạy */
-  transform: translateX(var(--di-start, 100%));
-  animation: daily-idiom-scroll var(--di-duration, 20s) linear infinite;
-}
-
-.daily-idiom__viewport:hover .daily-idiom__track {
-  animation-play-state: paused;
-}
-
-.daily-idiom__item {
-  font-size: 15px;
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--di-text);
-}
-
-.daily-idiom__date {
-  flex: 0 0 auto;
-  padding: 0 10px 0 4px;
-  font-size: 11px;
-  letter-spacing: 0.4px;
-  white-space: nowrap;
-  color: var(--di-date);
-}
-
-.daily-idiom__vote {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding-right: 6px;
-}
-
+.daily-idiom__vote { display: flex; flex: 0 0 auto; }
 .daily-idiom__vote-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border: none;
-  border-radius: 8px;
+  justify-content: center;
+  gap: 6px;
+  min-width: 46px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 99px;
   background: transparent;
-  cursor: pointer;
-  font-size: 13px;
+  color: var(--sp-text-muted);
+  font-size: 15px;
   line-height: 1;
-  color: var(--di-date);
-  transition: background 0.15s, color 0.15s;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
+.daily-idiom__vote-btn:hover:not(:disabled) { background: var(--sp-surface-hover); color: var(--sp-text); }
+.daily-idiom__vote-btn:disabled { cursor: default; opacity: 0.6; }
+.daily-idiom__vote-btn.is-active { color: var(--pt-green-ink); }
+.daily-idiom__vote-btn.is-active-down { color: var(--pt-red-ink); }
+.daily-idiom__vote-count { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.daily-idiom__vote-btn:hover:not(:disabled) {
-  background: rgba(128, 128, 128, 0.14);
-  color: var(--di-text);
-}
-
-.daily-idiom__vote-btn:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.daily-idiom__vote-btn.is-active {
-  color: #52c41a;
-}
-
-.daily-idiom__vote-btn.is-active-down {
-  color: #ff4d4f;
-}
-
-.daily-idiom__vote-count {
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Câu vào từ mép phải, trôi sang trái tới khi khuất hẳn, rồi lặp lại từ phải.
-   Nhờ đó mỗi lượt vào trang user luôn đọc được câu từ chữ đầu tiên. */
-@keyframes daily-idiom-scroll {
-  from {
-    transform: translateX(var(--di-start, 100%));
-  }
-  to {
-    transform: translateX(var(--di-end, -100%));
-  }
-}
-
-/* Tôn trọng người dùng tắt hiệu ứng chuyển động */
-@media (prefers-reduced-motion: reduce) {
-  .daily-idiom__track {
-    animation: none;
-    transform: none;
-  }
-  .daily-idiom__viewport {
-    overflow-x: auto;
-  }
+@container main (max-width: 620px) {
+  .daily-idiom__label { display: none; }
 }

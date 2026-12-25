@@ -6,13 +6,14 @@ import { getLookbackShares } from '../../services/api';
 vi.mock('../../services/api', () => ({
   getChristmasState: vi.fn(() => Promise.resolve({ data: {} })),
   getLookbackShares: vi.fn(() => Promise.resolve({ data: { shares: [] } })),
+  getRecentActivity: vi.fn(() => Promise.resolve({ data: { events: [] } })),
 }));
 import { renderWithProviders } from '../../test/testUtils';
 
 describe('LiveActivityFeed', () => {
   it('shows empty state when session is inactive', () => {
     renderWithProviders(<LiveActivityFeed />);
-    expect(screen.getByText('Chờ phiên phát nhạc để xem hoạt động')).toBeInTheDocument();
+    expect(screen.getByText(/Khi phiên phát nhạc bắt đầu/)).toBeInTheDocument();
   });
 
   it('renders incoming socket activity events', () => {
@@ -42,7 +43,8 @@ describe('LiveActivityFeed', () => {
       });
     });
 
-    expect(screen.getByText(/Alice Nguyễn đã thêm "New Song"/)).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Alice Nguyễn đã thêm New Song');
+    expect(screen.getByText('New Song').tagName).toBe('B');
   });
 
   it('hiện lượt mở quà Giáng sinh với nhãn hên xui và nút thả cảm xúc, kể cả khi chưa có phiên', () => {
@@ -56,7 +58,7 @@ describe('LiveActivityFeed', () => {
         giftId: 'g1', userId: 'u2', displayName: 'Minh', tier: 'star', emoji: '⭐', label: 'Ngôi sao đỉnh thông', amount: 100,
       });
     });
-    expect(screen.getByText('JACKPOT ✨')).toBeInTheDocument();
+    expect(screen.getByText(/JACKPOT ✨/)).toBeInTheDocument();
     expect(screen.getByText('+100 PC')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Chúc mừng' })).toBeInTheDocument();
 
@@ -86,7 +88,7 @@ describe('LiveActivityFeed', () => {
 
     renderWithProviders(<LiveActivityFeed />);
 
-    expect(await screen.findByText('Bình là "DJ Văn Phòng" của năm')).toBeInTheDocument();
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Bình là DJ Văn Phòng của năm');
     expect(screen.getByRole('button', { name: /Xem thẻ Lookback 2026/ })).toBeInTheDocument();
   });
 });

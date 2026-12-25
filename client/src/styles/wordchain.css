@@ -67,7 +67,5 @@
 .wordchain-rules__grid p, .wordchain-rules__note { color: var(--sp-text-muted); font-size: 12px; line-height: 1.5; }
 .wordchain-rules__note { padding: 12px 14px; border-left: 3px solid var(--sp-green); background: var(--sp-green-soft); }
 .wordchain-rules > .sp-btn { width: 100%; }
-
-.sp-quicktoys__btn--wordchain { color: #08794e !important; background: rgba(66,224,156,.16) !important; }
 @media (max-width: 760px) { .wordchain-layout { grid-template-columns: 1fr; } .wordchain-arena { border-right: 0; border-bottom: 1px solid var(--sp-border); } .wordchain-history { min-height: 220px; } .wordchain-rules__grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .wordchain-status strong.is-urgent { animation: none; } }

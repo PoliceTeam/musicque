@@ -1,5 +1,11 @@
 export const MAX_ACTIVITY_ITEMS = 50;
 
+const GIFT_VERBS = {
+  christmas: 'mở hộp quà Giáng sinh',
+  newyear: 'mở quà năm mới',
+  tet: 'bóc lì xì',
+};
+
 export const formatActivityItem = (event) => {
   if (!event?.type) {
     return null;
@@ -31,7 +37,7 @@ export const formatActivityItem = (event) => {
         id: event.id,
         timestamp: event.timestamp,
         icon: event.voteType === 'up' ? '👍' : '👎',
-        text: `${actorName} ${event.voteAction === 'changed' ? 'đổi' : 'đã'} ${voteLabel} "${event.songTitle}" (${event.voteScore ?? 0} điểm)`,
+        text: `${actorName} ${event.voteAction === 'changed' ? 'đổi sang' : 'đã'} ${voteLabel} "${event.songTitle}" (${event.rankScore ?? event.voteScore ?? 0} điểm)`,
         tone: event.voteType === 'up' ? 'success' : 'warning',
       };
     }
@@ -88,13 +94,14 @@ export const formatActivityItem = (event) => {
         id: event.id,
         timestamp: event.timestamp,
         icon: event.emoji || '🎁',
-        text: `${actorName} mở hộp quà Giáng sinh: ${event.label || 'quà'} +${event.amount} PC`,
+        text: `${actorName} ${GIFT_VERBS[event.event] || GIFT_VERBS.christmas}: ${event.label || 'quà'} +${event.amount} PC`,
         tone: 'success',
         kind: 'christmas_gift',
         gift: {
           giftId: event.giftId,
           userId: event.userId,
           displayName: actorName,
+          event: event.event || 'christmas',
           tier: event.tier,
           emoji: event.emoji,
           label: event.label,

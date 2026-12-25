@@ -1,0 +1,6 @@
+.mq-weather { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 8px; border-radius: 99px; color: var(--sp-text); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: default; }
+.mq-weather .mq-glyph { color: var(--sp-text-muted); }
+.mq-weather--sun .mq-glyph { color: #c98a00; }
+.mq-weather--hot .mq-glyph { color: var(--pt-red); }
+.mq-weather--rain .mq-glyph { color: var(--pt-blue); }
+:root[data-theme='dark'] .mq-weather--sun .mq-glyph { color: var(--pt-yellow); }

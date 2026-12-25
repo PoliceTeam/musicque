@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react'
+import { createPortal } from 'react-dom'
 import { PlaylistContext } from '../../contexts/PlaylistContext'
 import { useAuth } from '../../contexts/AuthContext'
+import BetRow from '../Play/BetRow'
 import BilliardsOverlay from './BilliardsOverlay'
 import { getSummaryLabel } from '../../utils/billiards'
 import { getBilliardsSummary } from '../../services/api'
@@ -53,20 +55,19 @@ const BilliardsPanel = () => {
   }, [socket, user?._id, refreshBalance])
 
   return (
-    <div className="bil-rail">
-      <button type="button" className="bil-cta" onClick={() => setOpen(true)}>
-        <span className="bil-cta__icon" aria-hidden="true">
-          🎱
-        </span>
-        <span>
-          <div className="bil-cta__title">Bi-a 9 bóng</div>
-          <div className="bil-cta__sub">Xem NPC dọn sạch bàn 1 → 9</div>
-        </span>
-        <span className="bil-cta__badge">{getSummaryLabel(summary)}</span>
-      </button>
-
-      <BilliardsOverlay open={open} onClose={() => setOpen(false)} />
-    </div>
+    <>
+      <BetRow
+        glyph='billiards'
+        color='green'
+        name='Bi-a'
+        status={getSummaryLabel(summary)}
+        note='NPC dọn bàn bi 1 → 9'
+        tip={['Bi-a 9 bóng', 'Xem NPC dọn sạch bàn 1 → 9, đoán bi vào lỗ nào ở từng cơ']}
+        onClick={() => setOpen(true)}
+      />
+      {/* Sidebar cuộn riêng nên lớp phủ phải nằm ngoài nó */}
+      {createPortal(<BilliardsOverlay open={open} onClose={() => setOpen(false)} />, document.body)}
+    </>
   )
 }
 

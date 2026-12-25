@@ -29,7 +29,7 @@ const initSocket = (server) => {
 
   io.on('connection', (socket) => {
     const resolveSocketUser = (token) => resolveUserFromToken(token, socket.handshake?.headers?.cookie)
-    require('./sockets/secretShift.socket')(socket)
+    require('./sockets/playback.socket')(socket)
     require('./sockets/hall.socket')(socket)
     console.log('Client connected');
 

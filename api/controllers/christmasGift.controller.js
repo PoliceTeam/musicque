@@ -7,7 +7,7 @@ exports.getState = async (req, res) => {
     res.status(200).json(await service.getState(req.user))
   } catch (error) {
     console.error('[Christmas] Không tải được trạng thái hộp quà:', error)
-    res.status(500).json({ message: 'Không tải được hộp quà Giáng sinh' })
+    res.status(500).json({ message: 'Không tải được hộp quà' })
   }
 }
 

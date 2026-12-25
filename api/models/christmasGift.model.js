@@ -1,11 +1,13 @@
 const mongoose = require('mongoose')
+const { ALL_TIERS } = require('../utils/christmasGift')
 
+// Hộp quà của cả ba mùa (Giáng sinh, Năm mới, Tết). Giữ tên ChristmasGift vì operationKey và thống kê PC dựa vào nó.
 const schema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   displayName: String,
   // Ngày lịch giờ server, YYYY-MM-DD — mỗi người một hộp mỗi ngày.
   dayKey: { type: String, required: true },
-  tier: { type: String, enum: ['candy', 'cookie', 'sock', 'bell', 'star'], required: true },
+  tier: { type: String, enum: ALL_TIERS.map((tier) => tier.id), required: true },
   amount: { type: Number, required: true, min: 1 },
   noel: { type: Boolean, default: false },
   wish: String,

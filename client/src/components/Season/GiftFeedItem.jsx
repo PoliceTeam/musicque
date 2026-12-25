@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { message } from 'antd';
 import { useAuth } from '../../contexts/AuthContext';
 import { reactChristmasGift } from '../../services/api';
-import { formatActivityTime } from '../../utils/activityFeed';
 import { GIFT_REACTIONS, hasReacted, presentGift } from '../../utils/christmasGift';
+import { feedTime } from '../Social/feedTime';
 
 /** Một lượt mở quà trong "Hoạt động trực tiếp": nhãn hên/xui + thả cảm xúc. */
 const GiftFeedItem = ({ item, reactions = [], onReactions }) => {
@@ -31,18 +31,13 @@ const GiftFeedItem = ({ item, reactions = [], onReactions }) => {
   const namesOf = (emoji) => reactions.find((entry) => entry.emoji === emoji)?.names?.join(', ');
 
   return (
-    <li className={`gift-feed gift-feed--${look.rarity}`}>
-      <span className="gift-feed__emoji" aria-hidden="true">{look.emoji}</span>
-      <div className="gift-feed__body">
-        <div className="gift-feed__line">
-          <b>{gift.displayName}</b> mở được <span className="gift-feed__prize">{look.label}</span>{' '}
-          <em>+{gift.amount} PC</em>
-        </div>
-        <div className="gift-feed__tags">
-          <span className={`gift-feed__luck gift-feed__luck--${look.rarity}`}>{look.luck}</span>
-          {gift.noel && <span className="gift-feed__x2">x2 Noel</span>}
-          <span className="gift-feed__time">{formatActivityTime(item.timestamp)}</span>
-        </div>
+    <li className={`feed-item gift-feed gift-feed--${look.rarity}`}>
+      <span className="feed-item__icon" aria-hidden="true">{look.emoji}</span>
+      <div className="feed-item__body">
+        <p className="feed-item__text">
+          <b>{gift.displayName}</b> mở được <b>{look.label}</b>
+        </p>
+        <p className="gift-feed__luck"><b>+{gift.amount} PC</b> · {look.luck}</p>
         <div className="gift-feed__reacts" role="group" aria-label="Thả cảm xúc">
           {GIFT_REACTIONS.map(({ emoji, label }) => {
             const count = countOf(emoji);
@@ -67,6 +62,7 @@ const GiftFeedItem = ({ item, reactions = [], onReactions }) => {
           })}
         </div>
       </div>
+      <span className="feed-item__time">{feedTime(item.timestamp)}</span>
     </li>
   );
 };

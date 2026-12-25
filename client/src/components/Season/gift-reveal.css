@@ -391,7 +391,198 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* ── Keyframes ── */
+/* ── Năm mới và Tết: phần chung ───────────────────────────────────────
+ * Màu phẳng theo hệ Politetech. Khối Giáng sinh ở trên giữ nguyên, hai mùa này chỉ ghi đè.
+ */
+
+.gr--newyear,
+.gr--tet { --gr-c1: #ffe9b8; }
+
+.gr--newyear.gr--rare { --gr-c1: #8fd0ff; }
+.gr--tet.gr--rare { --gr-c1: #ffb3c1; }
+.gr--newyear.gr--epic,
+.gr--tet.gr--epic { --gr-c1: #f5c13d; }
+.gr--newyear.gr--legendary,
+.gr--tet.gr--legendary { --gr-c1: #ffd54a; }
+
+.gr--newyear .gr__backdrop,
+.gr--tet .gr__backdrop { backdrop-filter: none; }
+
+/* Quà lớn: rung hình bên trong chứ không rung cả lớp phủ, nên không hở mép trang phía sau
+   và không chạy lại hiệu ứng hiện dần khi sang pha hiện quà. */
+.gr--newyear:is(.gr--burst, .gr--reveal),
+.gr--tet:is(.gr--burst, .gr--reveal) { animation: none; }
+.gr--newyear.gr--burst:is(.gr--epic, .gr--legendary) :is(.gr__stage, .gr-sky),
+.gr--tet.gr--burst:is(.gr--epic, .gr--legendary) :is(.gr__stage, .gr-branches) { animation: gr-screen-shake 500ms ease-in-out; }
+
+.gr--newyear .gr__flash,
+.gr--tet .gr__flash { background: radial-gradient(circle at 50% 40%, #fff, color-mix(in srgb, var(--gr-c1) 60%, transparent) 18%, transparent 46%); }
+
+.gr--newyear .gr__teaser,
+.gr--tet .gr__teaser { letter-spacing: 0; opacity: 1; }
+
+.gr--newyear .gr__rarity,
+.gr--tet .gr__rarity { padding: 5px 14px; background: var(--gr-c1); box-shadow: none; color: #2b1e00; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.gr--newyear.gr--legendary .gr__rarity,
+.gr--tet.gr--legendary .gr__rarity { animation: gr-rise 600ms cubic-bezier(0.2, 1.2, 0.4, 1) both !important; }
+
+.gr--newyear .gr__title,
+.gr--tet .gr__title { text-shadow: none; }
+
+.gr--newyear .gr__amount,
+.gr--tet .gr__amount { background: none; color: var(--gr-c1); filter: none; }
+
+.gr--newyear .gr__wish,
+.gr--tet .gr__wish { color: #fff; font-style: normal; }
+
+.gr--newyear .gr__claim,
+.gr--tet .gr__claim { background: #f5c13d; box-shadow: none; color: #2b1e00; }
+.gr--newyear .gr__claim:hover,
+.gr--tet .gr__claim:hover { background: #ffd05a; }
+
+.gr--newyear .gr__hint,
+.gr--tet .gr__hint { font-size: 12.5px; color: rgba(255, 255, 255, 0.82); }
+
+/* ── Năm mới: đêm giao thừa ── */
+.gr--newyear .gr__backdrop { background: #0c1838; }
+
+.gr-sky { position: absolute; inset: -14px; }
+.gr-sky__stars { position: absolute; inset: 0; }
+.gr-sky__stars circle { fill: #fff; opacity: 0.7; }
+.gr-sky__city { position: absolute; right: 0; bottom: 0; left: 0; width: 100%; height: 150px; }
+.gr-sky__hill { fill: #13244f; }
+.gr-sky__house { fill: #182c5e; }
+.gr-sky__window { fill: #f5c13d; opacity: 0.75; }
+
+.gr--newyear .gr__body { background: linear-gradient(90deg, transparent 41%, #f5c13d 41% 59%, transparent 59%), #2f6be0; }
+.gr--newyear .gr__lid { background: linear-gradient(90deg, transparent 41%, #ffd76b 41% 59%, transparent 59%), #4d86f3; }
+.gr--newyear .gr__box { filter: none; }
+.gr--newyear .gr__halo { display: none; }
+
+/* Tia sáng chỉ dành cho quà lớn, một màu, không cầu vồng. */
+.gr--newyear .gr__rays {
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gr-c1) 30%, transparent) 0deg 6deg, transparent 6deg 20deg);
+  opacity: 0;
+}
+.gr--newyear.gr--reveal .gr__rays { opacity: 0.35; }
+.gr--newyear.gr--epic.gr--reveal .gr__rays,
+.gr--newyear.gr--legendary.gr--reveal .gr__rays { opacity: 1; }
+
+.gr-clock { position: absolute; width: 400px; height: 400px; transition: opacity 500ms, transform 700ms cubic-bezier(0.2, 0.8, 0.3, 1); }
+.gr-clock__face { fill: #132450; stroke: #2c4a94; stroke-width: 4; }
+.gr-clock__tick { fill: none; stroke: #f5c13d; stroke-width: 9; stroke-linecap: round; animation: gr-clock-tick 160ms ease-out var(--at) both; }
+.gr-clock__hour,
+.gr-clock__minute { fill: none; stroke: #fff; stroke-linecap: round; }
+.gr-clock__hour { stroke: #9fc0ff; stroke-width: 9; animation: gr-clock-hour 2.2s linear both; }
+.gr-clock__minute { stroke-width: 6; animation: gr-clock-minute 2.2s steps(12, end) both; }
+.gr--burst .gr-clock,
+.gr--reveal .gr-clock { opacity: 0; transform: scale(1.7); }
+
+.gr__prize svg { display: block; width: 150px; height: 150px; overflow: visible; }
+.gr--newyear .gr__prize { filter: none; }
+.gr--newyear.gr--legendary.gr--reveal .gr__prize { animation: gr-prize 900ms cubic-bezier(0.2, 1.5, 0.4, 1) forwards, gr-float 3s ease-in-out 900ms infinite; }
+
+/* ── Tết: bao lì xì ── */
+.gr--tet .gr__backdrop { background: #6e0f16; }
+.gr--tet .gr__rays,
+.gr--tet .gr__halo { display: none; }
+
+/* Cánh hoa bay sau bao lì xì để không che món quà; tâm của .gr__stage nằm trên giữa màn hình 95px. */
+.gr--tet .gr__canvas { z-index: 2; }
+
+.gr-branches { position: absolute; inset: -14px; z-index: 1; pointer-events: none; }
+.gr-branches svg { position: absolute; top: 0; left: 0; width: clamp(200px, 27vw, 440px); transform-origin: 0 0; animation: gr-branch-in 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.gr-branches svg + svg { right: 0; left: auto; transform-origin: 50% 0; animation-name: gr-branch-in-right; }
+
+/* Bóng hoa mai lớn sau bao lì xì, nở ra khi bóc. */
+.gr-bloom { position: absolute; top: calc(50% - 330px); left: calc(50% - 235px); width: 470px; height: 470px; color: #821820; transform: scale(0.72) rotate(-20deg); transition: transform 900ms cubic-bezier(0.2, 1.1, 0.3, 1), color 500ms; }
+.gr--burst .gr-bloom,
+.gr--reveal .gr-bloom { transform: scale(1.12) rotate(16deg); }
+.gr--tet.gr--epic.gr--reveal .gr-bloom { color: #98211f; }
+.gr--tet.gr--legendary.gr--reveal .gr-bloom { color: #a3281b; }
+
+.gr-lixi { position: relative; width: 168px; height: 226px; }
+.gr-lixi__layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gr-lixi__flap { position: absolute; left: 0; width: 168px; height: 74px; }
+.gr-lixi__flap--closed { top: 0; transform-origin: 50% 0; }
+.gr-lixi__flap--open { bottom: calc(100% - 4px); transform: scaleY(0); transform-origin: 50% 100%; }
+
+.gr-lixi__slip {
+  position: absolute;
+  top: 26px;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 186px;
+  border-radius: 9px;
+  background: #fff3d6;
+  outline: 2px solid var(--gr-slip-line, #d92f25);
+  outline-offset: -9px;
+}
+.gr--tet.gr--epic .gr-lixi__slip { background: #ffe39a; }
+.gr--tet.gr--legendary .gr-lixi__slip { background: #f5c13d; --gr-slip-line: #a51d18; }
+.gr-lixi__prize { margin-bottom: 14px; font-size: 88px; line-height: 1; }
+
+.gr-lixi__coin { position: absolute; top: 24px; left: 62px; width: 44px; height: 44px; opacity: 0; }
+
+.gr--charging .gr-lixi { animation: gr-charge 2.2s cubic-bezier(0.5, 0, 1, 1) forwards; }
+.gr--waiting .gr-lixi { animation: gr-shake-loop 0.18s linear infinite; }
+.gr--charging .gr-lixi__flap--closed,
+.gr--waiting .gr-lixi__flap--closed { animation: gr-flap-rattle 2.2s ease-in forwards; }
+
+.gr--burst .gr-lixi,
+.gr--reveal .gr-lixi { animation: gr-lixi-settle 800ms cubic-bezier(0.3, 1.3, 0.5, 1) forwards; }
+.gr--burst .gr-lixi__flap--closed,
+.gr--reveal .gr-lixi__flap--closed { animation: gr-flap-close 170ms ease-in forwards; }
+.gr--burst .gr-lixi__flap--open,
+.gr--reveal .gr-lixi__flap--open { animation: gr-flap-open 260ms cubic-bezier(0.2, 1.6, 0.5, 1) 170ms forwards; }
+.gr--burst .gr-lixi__slip,
+.gr--reveal .gr-lixi__slip { animation: gr-slip-rise 850ms cubic-bezier(0.25, 1.35, 0.4, 1) 260ms forwards, gr-slip-float 3.4s ease-in-out 1110ms infinite; }
+.gr--burst .gr-lixi__coin,
+.gr--reveal .gr-lixi__coin { animation: gr-coin-rise 620ms cubic-bezier(0.25, 1.5, 0.45, 1) var(--d) forwards; }
+
+@keyframes gr-clock-tick { from { stroke: #33508f; } }
+@keyframes gr-clock-minute { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes gr-clock-hour { from { transform: rotate(-30deg); } to { transform: rotate(0); } }
+
+@keyframes gr-branch-in { from { opacity: 0; transform: translate(-40px, -50px) rotate(-8deg); } }
+@keyframes gr-branch-in-right {
+  from { opacity: 0; transform: translate(40px, -50px) scaleX(-1); }
+  to { transform: scaleX(-1); }
+}
+
+@keyframes gr-flap-rattle {
+  0%, 45% { transform: scaleY(1); }
+  58% { transform: scaleY(0.9); }
+  68% { transform: scaleY(1); }
+  82% { transform: scaleY(0.8); }
+  90% { transform: scaleY(0.98); }
+  100% { transform: scaleY(0.72); }
+}
+@keyframes gr-flap-close {
+  from { transform: scaleY(0.72); }
+  99% { opacity: 1; }
+  to { transform: scaleY(0); opacity: 0; }
+}
+@keyframes gr-flap-open { to { transform: scaleY(1); } }
+@keyframes gr-lixi-settle {
+  from { transform: translateY(-8px) scale(1.16); }
+  to { transform: translateY(34px) scale(0.84); }
+}
+@keyframes gr-slip-rise {
+  to { transform: translateY(-176px) rotate(-3deg); }
+}
+@keyframes gr-slip-float {
+  0%, 100% { transform: translateY(-176px) rotate(-3deg); }
+  50% { transform: translateY(-184px) rotate(-1deg); }
+}
+@keyframes gr-coin-rise {
+  from { opacity: 1; transform: translate(0, 40px) rotate(0); }
+  to { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+}
+
+/* ── Keyframes chung ── */
 @keyframes gr-in { from { opacity: 0; } }
 
 @keyframes gr-snow {

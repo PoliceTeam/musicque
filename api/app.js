@@ -79,10 +79,10 @@ app.use('/api/core', coreMembershipRoutes);
 app.use('/api/werewolf', werewolfRoutes);
 app.use('/api/audition', auditionRoutes);
 app.use('/api/jungle', jungleRoutes);
-app.use('/api/secret-shift', require('./routes/secretShift.routes'));
 app.use('/api/hall', require('./routes/hall.routes'));
 app.use('/api/christmas', require('./routes/christmasGift.routes'));
 app.use('/api/lookback', require('./routes/lookback.routes'));
+app.use('/api/activity', require('./routes/activity.routes'));
 
 // Error handling
 app.use(errorHandler);

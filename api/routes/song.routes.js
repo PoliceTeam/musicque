@@ -2,6 +2,7 @@ const express = require('express')
 const { authenticate, optionalAuthenticate, requireAdmin } = require('../middlewares/auth.middleware')
 const songController = require('../controllers/song.controller')
 const songSkipController = require('../controllers/songSkip.controller')
+const songLibraryController = require('../controllers/songLibrary.controller')
 
 const router = express.Router()
 
@@ -13,6 +14,11 @@ router.get('/current', songController.getCurrentSong)
 
 // Lấy playlist (công khai)
 router.get('/playlist', songController.getPlaylist)
+
+// Bài team từng order (công khai) và tìm/xem trước trên YouTube (tốn quota nên phải đăng nhập)
+router.get('/library', songLibraryController.getLibrary)
+router.get('/search', authenticate, songLibraryController.search)
+router.get('/preview', authenticate, songLibraryController.preview)
 
 // Vote cho bài hát — phải đăng nhập
 router.post('/:songId/vote', authenticate, songController.voteSong)
@@ -28,6 +34,7 @@ router.post('/:songId/skip', authenticate, songSkipController.contribute)
 router.post('/:songId/played', requireAdmin, songController.markSongAsPlayed)
 router.post('/:songId/playing', requireAdmin, songController.markSongAsPlaying)
 router.post('/:songId/advance', requireAdmin, songController.advanceSong)
+router.post('/:songId/play-now', requireAdmin, songController.playSongNow)
 
 // Xóa bài hát khỏi playlist — chỉ admin
 router.delete('/:songId', requireAdmin, songController.deleteSong)

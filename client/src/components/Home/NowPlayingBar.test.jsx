@@ -35,9 +35,8 @@ describe('NowPlayingBar', () => {
     expect(screen.getByText('Bohemian Rhapsody')).toBeInTheDocument();
     expect(screen.getByText('Alice')).toBeInTheDocument();
     expect(screen.getByText('Đang phát')).toBeInTheDocument();
-    expect(screen.getByText('Next bài này!')).toBeInTheDocument();
-    expect(screen.getByText('65/100 PCs')).toBeInTheDocument();
-    expect(screen.getByText('để next bài!')).toBeInTheDocument();
+    expect(screen.getByText('Next bài này')).toBeInTheDocument();
+    expect(screen.getByText('65/100 PC')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '65');
   });
 });

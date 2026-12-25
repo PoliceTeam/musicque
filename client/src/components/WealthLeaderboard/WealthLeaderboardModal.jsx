@@ -1,79 +1,58 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { CrownOutlined, ReloadOutlined, TrophyOutlined } from '@ant-design/icons'
 import { Modal } from 'antd'
 import { useAuth } from '../../contexts/AuthContext'
 import { getCoinLeaderboard } from '../../services/api'
 import UserAvatar from '../Avatar/UserAvatar'
+import PoliteMark from '../Brand/PoliteMark'
+import './wealth-leaderboard.css'
 
 const PODIUM_ORDER = [2, 1, 3]
-const numberFormatter = new Intl.NumberFormat('vi-VN')
+const formatCoins = (value) => new Intl.NumberFormat('vi-VN').format(value)
+const sameUser = (player, userId) => String(player.userId) === String(userId || '')
 
-const CoinBalance = ({ balance, compact = false }) => (
-  <span className={`wealth-balance${compact ? ' wealth-balance--compact' : ''}`}>
-    <img src='/dice/coin.png' alt='' aria-hidden='true' />
-    <strong>{numberFormatter.format(balance)}</strong>
-    <span>PC</span>
+const Coins = ({ balance }) => (
+  <span className='wealth-coins'>
+    <strong>{formatCoins(balance)}</strong> PC
   </span>
 )
 
-const PlayerAvatar = ({ player, rank }) => {
-  const name = player.displayName || player.username
+// Bục cao thấp theo đúng tỉ lệ ví so với hạng 1, sàn 46% để chữ luôn đủ chỗ.
+const blockScale = (balance, top) => Math.max(0.46, top > 0 ? balance / top : 0)
 
-  return (
-    <UserAvatar
-      user={player}
-      name={name}
-      size={rank <= 3 ? 70 : 44}
-      className={`wealth-avatar wealth-avatar--rank-${rank}`}
-    />
-  )
-}
+const PodiumPlayer = ({ player, top, isMe }) => (
+  <article className={`wealth-podium wealth-podium--${player.rank}`} style={{ '--h': blockScale(player.balance, top) }}>
+    <UserAvatar user={player} name={player.displayName || player.username} size={player.rank === 1 ? 84 : 64} className='wealth-podium__avatar' />
+    <span className='wealth-podium__name' title={`@${player.username}`}>{player.displayName}{isMe && ' (bạn)'}</span>
+    <div className='wealth-podium__block'>
+      <span className='wealth-podium__rank' aria-label={`Hạng ${player.rank}`}>{player.rank}</span>
+      <Coins balance={player.balance} />
+    </div>
+  </article>
+)
 
-const PodiumPlayer = ({ player, currentUserId }) => {
-  const rank = player.rank
-  const isCurrentUser = String(player.userId) === String(currentUserId || '')
+const RankingRow = ({ player, isMe }) => (
+  <article className={`wealth-row${isMe ? ' is-me' : ''}`}>
+    <span className='wealth-row__rank' aria-label={`Hạng ${player.rank}`}>{player.rank}</span>
+    <UserAvatar user={player} name={player.displayName || player.username} size={40} />
+    <span className='wealth-row__name' title={`@${player.username}`}>{player.displayName}{isMe && ' (bạn)'}</span>
+    <Coins balance={player.balance} />
+  </article>
+)
 
-  return (
-    <article
-      className={`wealth-podium wealth-podium--rank-${rank}${isCurrentUser ? ' is-current-user' : ''}`}
-    >
-      <div className='wealth-podium__identity'>
-        {rank === 1 && <CrownOutlined className='wealth-podium__crown' />}
-        <PlayerAvatar player={player} rank={rank} />
-        <span className='wealth-podium__name' title={player.displayName}>
-          {player.displayName}
-        </span>
-        <span className='wealth-podium__username'>@{player.username}</span>
-        {isCurrentUser && <span className='wealth-you-badge'>Bạn</span>}
-      </div>
-
-      <div className='wealth-podium__base'>
-        <span className='wealth-podium__rank'>#{rank}</span>
-        <CoinBalance balance={player.balance} />
-      </div>
-    </article>
-  )
-}
-
-const RankingRow = ({ player, currentUserId }) => {
-  const isCurrentUser = String(player.userId) === String(currentUserId || '')
-
-  return (
-    <article className={`wealth-row${isCurrentUser ? ' is-current-user' : ''}`}>
-      <span className='wealth-row__rank'>#{player.rank}</span>
-      <PlayerAvatar player={player} rank={player.rank} />
-      <span className='wealth-row__identity'>
-        <strong>{player.displayName}</strong>
-        <small>@{player.username}</small>
-      </span>
-      {isCurrentUser && <span className='wealth-you-badge'>Bạn</span>}
-      <CoinBalance balance={player.balance} compact />
-    </article>
-  )
+/** Câu cho người đang xem: còn thiếu bao nhiêu để lên một bậc (hoặc vào bảng). */
+const chaseText = (leaders, user, balance) => {
+  if (!user || !leaders.length) return null
+  const mine = leaders.find((player) => sameUser(player, user._id))
+  if (mine?.rank === 1) return 'Bạn đang là đại phú số một.'
+  const target = mine ? leaders.find((player) => player.rank === mine.rank - 1) : leaders.at(-1)
+  if (!target) return null
+  const missing = target.balance - (mine ? mine.balance : balance) + 1
+  if (missing <= 0) return null
+  return `Bạn cần thêm ${formatCoins(missing)} PC để vượt ${target.displayName}.`
 }
 
 const WealthLeaderboardModal = ({ open, onClose }) => {
-  const { user } = useAuth()
+  const { user, balance } = useAuth()
   const [leaders, setLeaders] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -109,78 +88,35 @@ const WealthLeaderboardModal = ({ open, onClose }) => {
   )
   const remaining = useMemo(() => leaders.filter((player) => player.rank > 3), [leaders])
 
+  const top = leaders.find((player) => player.rank === 1)?.balance || 0
+  const chase = chaseText(leaders, user, balance)
+
   return (
-    <Modal
-      open={open}
-      onCancel={onClose}
-      footer={null}
-      title={null}
-      width={760}
-      centered
-      className='wealth-modal'
-      destroyOnHidden={false}
-    >
-      <div className='wealth-shell'>
-        <header className='wealth-header'>
-          <div className='wealth-header__emblem'>
-            <img src='/dice/coin.png' alt='' aria-hidden='true' />
-          </div>
-          <div>
-            <span className='wealth-header__eyebrow'>
-              <TrophyOutlined />
-              Bảng vàng Polite
-            </span>
-            <h2>Ngũ đại phú</h2>
-            <p>5 ví Polite Coins quyền lực nhất hệ thống</p>
-          </div>
-        </header>
+    <Modal open={open} onCancel={onClose} footer={null} title={null} width={680} centered className='wealth-modal' destroyOnHidden={false}>
+      <h2 className='wealth-title'>Top đại phú</h2>
+      <p className='wealth-lead'>{chase || 'Năm ví Polite Coins dày nhất văn phòng.'}</p>
 
-        {loading && leaders.length === 0 ? (
-          <div className='wealth-loading' role='status'>
-            <img src='/dice/coin.png' alt='' aria-hidden='true' />
-            <span>Đang kiểm kê kho báu...</span>
-          </div>
-        ) : error ? (
-          <div className='wealth-error' role='alert'>
-            <span>{error}</span>
-            <button type='button' onClick={() => loadLeaderboard()}>
-              <ReloadOutlined />
-              Thử lại
-            </button>
-          </div>
-        ) : leaders.length === 0 ? (
-          <div className='wealth-empty'>Chưa có đại phú nào xuất hiện.</div>
-        ) : (
-          <>
-            <section className='wealth-podiums' aria-label='Ba đại phú dẫn đầu'>
-              {podium.map((player) => (
-                <PodiumPlayer key={player.userId} player={player} currentUserId={user?._id} />
-              ))}
+      {loading && leaders.length === 0 ? (
+        <div className='mq-empty' role='status'><PoliteMark size={44} /><span>Đang đếm xu…</span></div>
+      ) : error ? (
+        <div className='mq-empty' role='alert'>
+          <strong>{error}</strong>
+          <button type='button' className='mq-btn mq-btn--sm' style={{ marginTop: 12 }} onClick={() => loadLeaderboard()}>Thử lại</button>
+        </div>
+      ) : leaders.length === 0 ? (
+        <div className='mq-empty'><PoliteMark size={44} /><strong>Chưa có đại phú nào</strong></div>
+      ) : (
+        <>
+          <section className='wealth-podiums' aria-label='Ba người dẫn đầu'>
+            {podium.map((player) => <PodiumPlayer key={player.userId} player={player} top={top} isMe={sameUser(player, user?._id)} />)}
+          </section>
+          {remaining.length > 0 && (
+            <section className='wealth-ranking' aria-label='Hạng tư và hạng năm'>
+              {remaining.map((player) => <RankingRow key={player.userId} player={player} isMe={sameUser(player, user?._id)} />)}
             </section>
-
-            {remaining.length > 0 && (
-              <section className='wealth-ranking' aria-label='Hạng tư và hạng năm'>
-                {remaining.map((player) => (
-                  <RankingRow key={player.userId} player={player} currentUserId={user?._id} />
-                ))}
-              </section>
-            )}
-          </>
-        )}
-
-        <footer className='wealth-footer'>
-          <span>Dữ liệu cập nhật mỗi lần mở bảng xếp hạng</span>
-          <button
-            type='button'
-            className='wealth-refresh'
-            onClick={() => loadLeaderboard()}
-            disabled={loading}
-            aria-label='Làm mới bảng xếp hạng'
-          >
-            <ReloadOutlined spin={loading} />
-          </button>
-        </footer>
-      </div>
+          )}
+        </>
+      )}
     </Modal>
   )
 }

@@ -1,0 +1,20 @@
+/* Máy NES phủ kín màn hình, trên mọi thanh và ngăn của trang. */
+
+.nes { position: fixed; inset: 0; z-index: 1500; display: grid; grid-template-rows: 60px minmax(0, 1fr); background: #0b0c0f; color: #fff; font-family: 'BeVietnamPro', sans-serif; }
+.nes__bar { display: flex; align-items: center; gap: 24px; padding: 0 16px 0 22px; }
+.nes__bar h2 { margin: 0; color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.nes__keys { display: flex; flex: 1; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; color: rgba(255, 255, 255, 0.72); font-size: 13px; list-style: none; }
+.nes__keys li { display: flex; align-items: center; gap: 7px; }
+.nes__keys kbd { padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-weight: 700; }
+.nes__close { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 99px; background: #fff; color: #14161a; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.nes__close:hover { background: #e6e8ec; }
+.nes__close:focus-visible { outline: 3px solid var(--pt-blue); outline-offset: 2px; }
+
+.nes__screen { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 16px 16px; }
+/* RetroArch tự ghi width/height inline theo khung hình gốc, nên phải khoá bằng !important. */
+.nes__screen canvas { display: block; width: min(100%, calc((100vh - 76px) * 4 / 3)) !important; height: auto !important; aspect-ratio: 4 / 3; border-radius: 10px; outline: 0; }
+.nes__note { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 12px; color: rgba(255, 255, 255, 0.8); font-size: 14px; text-align: center; }
+.nes__note strong { color: #fff; font-size: 18px; }
+.nes__note .mq-mark { animation: mq-spin 1.4s var(--mq-ease) infinite; }
+
+@media (max-width: 860px) { .nes__keys { display: none; } .nes__bar { justify-content: space-between; } }

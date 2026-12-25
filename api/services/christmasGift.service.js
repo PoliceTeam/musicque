@@ -4,13 +4,15 @@ const User = require('../models/user.model')
 const coins = require('./coins.service')
 const { emitActivity } = require('../utils/activityEmitter')
 const {
-  SEASON, GIFT_TIERS, GIFT_REACTIONS, summarizeReactions, dayKeyOf, isGiftDay, isNoelDay, seasonDayKeys, drawGift, tierOf,
+  GIFT_REACTIONS, summarizeReactions, vietnamNow, dayKeyOf, giftEventOf, eventOfDayKey, eventDayKeys, giftChainRange,
+  isNoelDay, drawGift, tiersOf, tierOf,
 } = require('../utils/christmasGift')
 
 const fail = (status, message, code) => Object.assign(new Error(message), { status, code })
 
 const serializeGift = (gift) => gift ? {
   id: String(gift._id),
+  event: eventOfDayKey(gift.dayKey),
   dayKey: gift.dayKey,
   tier: gift.tier,
   label: tierOf(gift.tier)?.label,
@@ -36,26 +38,38 @@ async function settle(gift) {
   return ChristmasGift.findByIdAndUpdate(gift._id, { $set: { credited: true, balanceAfter } }, { new: true })
 }
 
-async function getState(user, now = new Date()) {
-  const year = now.getFullYear()
-  const days = seasonDayKeys(year)
-  const active = isGiftDay(now)
+async function getState(user, now = vietnamNow()) {
+  const event = giftEventOf(now)
+  // Ngoài mùa: giới thiệu mùa Giáng sinh kế tiếp.
+  const seasonEvent = event || 'christmas'
+  const days = eventDayKeys(seasonEvent, now)
   const today = dayKeyOf(now)
 
-  const recent = await ChristmasGift.find({ dayKey: { $in: days } })
-    .sort({ createdAt: -1 }).limit(15).select('userId displayName tier amount noel createdAt reactions').lean()
+  // Lấy theo cả chuỗi ba mùa để danh sách không trống trơn vào ngày đầu của mùa mới.
+  const [chainStart, chainEnd] = giftChainRange(now)
+  const recent = await ChristmasGift.find({ dayKey: { $gte: chainStart, $lte: chainEnd } })
+    .sort({ createdAt: -1 }).limit(15).select('userId displayName dayKey tier amount noel createdAt reactions').lean()
 
   const state = {
-    active,
+    active: Boolean(event),
+    event,
     today,
     noel: isNoelDay(now),
-    season: { startsOn: days[0], endsOn: days[days.length - 1], totalDays: days.length, month: SEASON.month },
-    tiers: GIFT_TIERS.map(({ id, label, emoji, amount }) => ({ id, label, emoji, amount })),
+    season: {
+      event: seasonEvent,
+      startsOn: days[0],
+      endsOn: days[days.length - 1],
+      totalDays: days.length,
+      month: Number(days[0].slice(5, 7)),
+      days,
+    },
+    tiers: tiersOf(seasonEvent).map(({ id, label, emoji, amount }) => ({ id, label, emoji, amount })),
     reactionChoices: GIFT_REACTIONS,
     recent: recent.map((gift) => ({
       id: String(gift._id),
       userId: String(gift.userId),
       displayName: gift.displayName,
+      event: eventOfDayKey(gift.dayKey),
       tier: gift.tier,
       emoji: tierOf(gift.tier)?.emoji,
       label: tierOf(gift.tier)?.label,
@@ -70,18 +84,21 @@ async function getState(user, now = new Date()) {
   }
   if (!user) return state
 
-  let mine = await ChristmasGift.find({ userId: user._id, dayKey: { $in: days } }).sort({ dayKey: 1 })
-  mine = await Promise.all(mine.map(settle))
+  // Kèm hộp chưa cộng PC của mùa trước: mở tối 26/12 mà hỏng giữa chừng thì sang 27/12 vẫn được cộng nốt.
+  const gifts = await ChristmasGift.find({
+    userId: user._id,
+    $or: [{ dayKey: { $in: days } }, { credited: { $ne: true } }],
+  }).sort({ dayKey: 1 })
+  const mine = (await Promise.all(gifts.map(settle))).filter((gift) => days.includes(gift.dayKey))
   state.openedDays = mine.map((gift) => gift.dayKey)
   state.totalReceived = mine.reduce((sum, gift) => sum + gift.amount, 0)
   state.todayGift = serializeGift(mine.find((gift) => gift.dayKey === today))
   return state
 }
 
-async function openGift(user, io, now = new Date()) {
-  if (!isGiftDay(now)) {
-    throw fail(400, `Hộp quà chỉ mở từ ${SEASON.startDay}/${SEASON.month} đến ${SEASON.endDay}/${SEASON.month}`, 'SEASON_CLOSED')
-  }
+async function openGift(user, io, now = vietnamNow()) {
+  const event = giftEventOf(now)
+  if (!event) throw fail(400, 'Chưa tới mùa quà. Hộp quà mở từ 18/12 tới hết mùng 3 Tết', 'SEASON_CLOSED')
   const dayKey = dayKeyOf(now)
   const drawn = drawGift(now)
 
@@ -106,6 +123,7 @@ async function openGift(user, io, now = new Date()) {
     type: 'christmas_gift',
     giftId: String(gift._id),
     userId: String(gift.userId),
+    event,
     tier: gift.tier,
     noel: gift.noel,
     displayName: gift.displayName,

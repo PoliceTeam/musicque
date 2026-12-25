@@ -1,0 +1,79 @@
+/* Dấu hiệu Politetech: đứng yên (mq-mark) hoặc bung ra ôm ảnh bài hát (mq-frame). */
+
+.mq-mark__q { position: absolute; display: block; overflow: visible; }
+.mq-mark__q--0 { color: var(--pt-blue); }
+.mq-mark__q--1 { color: var(--pt-green); }
+.mq-mark__q--2 { color: var(--pt-yellow); }
+.mq-mark__q--3 { color: var(--pt-red); }
+
+.mq-mark {
+  --q: calc(var(--mark) * 0.44);
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: var(--mark);
+  height: var(--mark);
+}
+.mq-mark .mq-mark__q { width: var(--q); height: var(--q); }
+.mq-mark .mq-mark__q--0 { top: 0; left: 0; }
+.mq-mark .mq-mark__q--1 { top: 0; right: 0; transform: rotate(90deg); }
+.mq-mark .mq-mark__q--2 { right: 0; bottom: 0; transform: rotate(180deg); }
+.mq-mark .mq-mark__q--3 { bottom: 0; left: 0; transform: rotate(270deg); }
+
+/*
+ * Khung ảnh: mỗi mảnh neo ở tâm rồi dịch ra. --d là khoảng từ tâm khung tới tâm mảnh.
+ * Đóng: --d nhỏ nên bốn mảnh chụm thành logo. Mở: khuỷu chạm đúng góc ảnh.
+ */
+.mq-frame {
+  --q: calc(var(--art) * 0.2);
+  --d: calc(var(--q) * 0.64);
+  position: relative;
+  flex: 0 0 auto;
+  width: calc(var(--art) + var(--q) * 1.7);
+  height: calc(var(--art) + var(--q) * 1.7);
+}
+.mq-frame.is-open { --d: calc(var(--art) / 2 + var(--q) * 0.38); }
+
+.mq-frame .mq-mark__q {
+  top: 50%;
+  left: 50%;
+  width: var(--q);
+  height: var(--q);
+  margin: calc(var(--q) / -2) 0 0 calc(var(--q) / -2);
+  transition: transform 0.7s var(--mq-spring);
+}
+.mq-frame .mq-mark__q--0 { transform: translate(calc(var(--d) * -1), calc(var(--d) * -1)); }
+.mq-frame .mq-mark__q--1 { transform: translate(var(--d), calc(var(--d) * -1)) rotate(90deg); }
+.mq-frame .mq-mark__q--2 { transform: translate(var(--d), var(--d)) rotate(180deg); }
+.mq-frame .mq-mark__q--3 { transform: translate(calc(var(--d) * -1), var(--d)) rotate(270deg); }
+
+.mq-frame__art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--art);
+  height: var(--art);
+  overflow: hidden;
+  border-radius: calc(var(--art) * 0.045);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.3);
+  transition: transform 0.7s var(--mq-ease), opacity 0.3s ease;
+}
+.mq-frame.is-open .mq-frame__art { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.mq-frame__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Nhịp 4 phách: chấm của từng góc lần lượt nảy theo chiều kim đồng hồ. */
+.mq-frame.is-beating circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mq-beat 2s infinite;
+}
+.mq-frame.is-beating .mq-mark__q--1 circle { animation-delay: 0.5s; }
+.mq-frame.is-beating .mq-mark__q--2 circle { animation-delay: 1s; }
+.mq-frame.is-beating .mq-mark__q--3 circle { animation-delay: 1.5s; }
+@keyframes mq-beat { 0%, 30%, 100% { transform: scale(1); } 10% { transform: scale(1.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mq-frame .mq-mark__q, .mq-frame__art { transition: none; }
+  .mq-frame.is-beating circle { animation: none; }
+}

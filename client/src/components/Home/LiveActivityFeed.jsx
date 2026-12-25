@@ -1,24 +1,45 @@
 import React, { lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
-import { ClearOutlined } from '@ant-design/icons';
 import { PlaylistContext } from '../../contexts/PlaylistContext';
 import { ThemeContext } from '../../contexts/ThemeContext';
 import useActivityFeed from '../../hooks/useActivityFeed';
-import { formatActivityTime } from '../../utils/activityFeed';
 import { getChristmasState } from '../../services/api';
 import { reactionsByGift, recentGiftToEvent } from '../../utils/christmasGift';
+import { cleanTitle } from '../../utils/youtubeLink';
+import Glyph from '../Brand/Glyph';
+import PoliteMark from '../Brand/PoliteMark';
 import GiftFeedItem from '../Season/GiftFeedItem';
-import '../Lookback/lookback.css';
+import { feedTime } from '../Social/feedTime';
+import '../../styles/social.css';
 
 const LookbackStory = lazy(() => import('../Lookback/LookbackStory'));
 
-const toneColorMap = {
-  success: 'var(--sp-green)',
-  warning: '#f59b23',
-  processing: '#0d73ec',
-  default: 'var(--sp-text)',
+// formatActivityItem chỉ trả emoji, không trả loại sự kiện; lớp hiển thị đổi emoji đó sang bộ biểu tượng của app.
+const LOOKS = {
+  '🎵': ['music', 'go'],
+  '▶️': ['play', 'go'],
+  '🎉': ['voice', 'go'],
+  '🛑': ['pause', 'stop'],
+  '⏭️': ['next', 'stop'],
+  '👍': ['up', 'people'],
+  '👎': ['down', ''],
+  '↩️': ['close', ''],
+  '🚀': ['boost', 'coin'],
+  '🎰': ['lottery', 'coin'],
+  '🎁': ['quote', 'people'],
 };
 
-const LiveActivityFeed = ({ className = '' }) => {
+/** Tên bài (phần trong ngoặc kép) là thứ người ta tìm khi lướt, nên in đậm thay cho dấu ngoặc. */
+const ActivityText = ({ text }) => {
+  const match = text.match(/^(.*?)"(.+)"(.*)$/s);
+  return (
+    <p className="feed-item__text" title={text}>
+      {match ? <>{match[1]}<b>{cleanTitle(match[2])}</b>{match[3]}</> : text}
+    </p>
+  );
+};
+
+/** embedded: nằm trong một ngăn đã có tiêu đề (SocialPanel) nên bỏ khung và tiêu đề riêng. */
+const LiveActivityFeed = ({ className = '', embedded = false }) => {
   const { socket, currentSession } = useContext(PlaylistContext);
   const { items, clearItems, seedItems } = useActivityFeed(socket);
   const season = useContext(ThemeContext)?.season;
@@ -29,9 +50,9 @@ const LiveActivityFeed = ({ className = '' }) => {
     setGiftReactions((prev) => ({ ...prev, [giftId]: reactions }));
   }, []);
 
-  // Mùa Giáng sinh: nạp sẵn các lượt mở quà gần đây để người vào sau vẫn thấy và thả cảm xúc được.
+  // Mùa quà (Giáng sinh → Tết): nạp sẵn các lượt mở quà gần đây để người vào sau vẫn thấy và thả cảm xúc được.
   useEffect(() => {
-    if (season !== 'christmas') return undefined;
+    if (!season) return undefined;
     let cancelled = false;
     getChristmasState()
       .then(({ data }) => {
@@ -52,88 +73,66 @@ const LiveActivityFeed = ({ className = '' }) => {
     return () => socket.off('christmas_gift_reactions', onReactions);
   }, [socket, updateReactions]);
 
-  const emptyMessage = !currentSession
-    ? 'Chờ phiên phát nhạc để xem hoạt động'
-    : 'Chưa có hoạt động nào';
-
   return (
     <section
-      className={`sp-panel sp-panel--grow ${className}`.trim()}
+      className={`feed${embedded ? '' : ' mq-card'} ${className}`.trim()}
+      aria-label="Hoạt động"
       data-testid="live-activity-feed"
     >
-      <div className="sp-panel__head">
-        <h2 className="sp-panel__title">
-          <span aria-hidden="true">⚡</span>
-          Hoạt động trực tiếp
-        </h2>
-        {items.length > 0 && (
-          <button
-            type="button"
-            className="sp-btn sp-btn--ghost sp-btn--icon"
-            onClick={clearItems}
-            aria-label="Clear activity feed"
-          >
-            <ClearOutlined />
-          </button>
-        )}
-      </div>
+      {!embedded && (
+        <div className="mq-head">
+          <h2 className="mq-head__title">Hoạt động</h2>
+        </div>
+      )}
 
-      <div className="sp-panel__body">
+      <div className="feed__scroll">
         {items.length === 0 ? (
-          <div className="sp-empty">
-            <span className="sp-empty__icon" aria-hidden="true">
-              📡
+          <div className="mq-empty">
+            <PoliteMark size={40} />
+            <strong>Chưa có gì mới</strong>
+            <span>
+              {currentSession
+                ? 'Thêm một bài hoặc vote cho bài bạn thích, mọi người sẽ thấy ngay ở đây.'
+                : 'Khi phiên phát nhạc bắt đầu, bài mới, vote và bid sẽ hiện ở đây.'}
             </span>
-            <span>{emptyMessage}</span>
           </div>
         ) : (
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {items.map((item) => item.kind === 'christmas_gift' ? (
-              <GiftFeedItem
-                key={item.id}
-                item={item}
-                reactions={giftReactions[item.gift.giftId]}
-                onReactions={updateReactions}
-              />
-            ) : (
-              <li
-                key={item.id}
-                style={{
-                  display: 'flex',
-                  gap: 10,
-                  padding: '9px 10px',
-                  borderRadius: 'var(--sp-radius)',
-                }}
-              >
-                <span style={{ fontSize: 16, lineHeight: '20px' }} aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span style={{ minWidth: 0 }}>
-                  <span
-                    style={{
-                      display: 'block',
-                      fontSize: 13,
-                      color: toneColorMap[item.tone] || toneColorMap.default,
-                    }}
-                  >
-                    {item.text}
-                  </span>
-                  {item.share && (
-                    <button
-                      type="button"
-                      className="lb-feed-chip"
-                      onClick={() => setOpenShare(item.share)}
-                    >
-                      ✨ Xem thẻ Lookback {item.share.year}
-                    </button>
-                  )}
-                  <span style={{ display: 'block', fontSize: 11 }} className="sp-muted">
-                    {formatActivityTime(item.timestamp)}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="feed__list">
+              {items.map((item) => {
+                if (item.kind === 'christmas_gift') {
+                  return (
+                    <GiftFeedItem
+                      key={item.id}
+                      item={item}
+                      reactions={giftReactions[item.gift.giftId]}
+                      onReactions={updateReactions}
+                    />
+                  );
+                }
+                const [glyph, tone] = LOOKS[item.icon] || ['activity', ''];
+                return (
+                  <li key={item.id} className="feed-item">
+                    <span className={`feed-item__icon${tone ? ` feed-item__icon--${tone}` : ''}`}>
+                      <Glyph name={glyph} size={15} />
+                    </span>
+                    <div className="feed-item__body">
+                      <ActivityText text={item.text} />
+                      {item.share && (
+                        <button type="button" className="feed-item__open" onClick={() => setOpenShare(item.share)}>
+                          Xem thẻ Lookback {item.share.year}
+                        </button>
+                      )}
+                    </div>
+                    <span className="feed-item__time">{feedTime(item.timestamp)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <button type="button" className="mq-btn mq-btn--quiet mq-btn--sm feed__clear" onClick={clearItems}>
+              Dọn danh sách
+            </button>
+          </>
         )}
       </div>
 

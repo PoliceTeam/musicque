@@ -1,0 +1,263 @@
+/*
+ * Khung Musicque 2027: topbar kiểu Spotify (ô order ở giữa), sidebar gọn, cột phải dành cho người.
+ * Bốn màu Politetech có việc riêng: xanh lá = phát nhạc / hành động chính, xanh dương = con người,
+ * vàng = Polite Coins, đỏ = đang phát trực tiếp / hành động dừng-xoá.
+ */
+
+@property --amb { syntax: '<color>'; inherits: true; initial-value: #2a3550; }
+@property --amb-hi { syntax: '<color>'; inherits: true; initial-value: #3a4a70; }
+@property --amb-lo { syntax: '<color>'; inherits: true; initial-value: #1a2236; }
+
+.mq-shell {
+  --mq-side-w: 248px;
+  --mq-panel-w: 336px;
+  display: grid;
+  /* --mq-side-user / --mq-panel-user: độ rộng người dùng tự kéo (hooks/useColumnWidths.js). */
+  grid-template-columns: var(--mq-side-user, var(--mq-side-w)) minmax(0, 1fr) var(--mq-panel-user, var(--mq-panel-w));
+  grid-template-rows: 64px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top top'
+    'side main panel'
+    'player player player';
+  column-gap: 8px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0 8px 8px;
+  box-sizing: border-box;
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  font-family: 'BeVietnamPro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  transition: --amb 0.9s ease, --amb-hi 0.9s ease, --amb-lo 0.9s ease;
+}
+.mq-shell--no-panel { grid-template-columns: var(--mq-side-user, var(--mq-side-w)) minmax(0, 1fr); grid-template-areas: 'top top' 'side main' 'player player'; }
+
+/* Nút, ô nhập trong khung mới luôn dùng phông của trang (trình duyệt mặc định trả về Arial). */
+.mq-shell :is(button, input, textarea, select) { font-family: inherit; }
+.mq-shell :is(button, a, input, textarea, [tabindex]):focus-visible { outline: 3px solid var(--pt-blue); outline-offset: 2px; }
+
+/* ── Topbar ───────────────────────────────────────────────────────── */
+
+.mq-topbar {
+  grid-area: top;
+  position: relative;
+  z-index: 60;
+  display: grid;
+  /* Thẳng hàng với sidebar, nhưng màn hẹp mà sidebar kéo rộng thì nhường chỗ cho ô order. */
+  grid-template-columns: clamp(176px, var(--mq-side-user, var(--mq-side-w)), max(176px, calc(100vw - 880px))) minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+}
+.mq-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: fit-content;
+  padding: 6px 10px 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--sp-text);
+  text-align: left;
+  cursor: pointer;
+}
+.mq-brand img { display: block; transition: transform 0.4s var(--mq-spring); }
+.mq-brand:hover img { transform: rotate(-8deg) scale(1.06); }
+.mq-brand__text { display: flex; flex-direction: column; line-height: 1.2; }
+.mq-brand__text strong { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+.mq-brand__text span { color: var(--sp-text-muted); font-size: 11.5px; }
+
+.mq-topbar__center { min-width: 0; }
+.mq-topbar__actions { display: flex; align-items: center; gap: 6px; }
+.mq-iconbtn.mq-topbar__panel-toggle { display: none; }
+
+.mq-iconbtn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sp-text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.mq-iconbtn:hover:not(:disabled) { background: var(--sp-surface-active); color: var(--sp-text); }
+.mq-iconbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.mq-dotbadge { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border: 2px solid var(--sp-bg); border-radius: 50%; background: var(--pt-red); }
+
+.mq-glyph { display: block; flex: 0 0 auto; }
+
+/* ── Khối chung ───────────────────────────────────────────────────── */
+
+.mq-side, .mq-panel, .mq-main { min-height: 0; }
+.mq-side { grid-area: side; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none; }
+.mq-side::-webkit-scrollbar { display: none; }
+.mq-panel { grid-area: panel; display: flex; flex-direction: column; gap: 8px; }
+.mq-main {
+  grid-area: main;
+  container: main / inline-size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--sp-radius-lg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--sp-border-strong) transparent;
+}
+.mq-stack { display: flex; flex-direction: column; gap: 8px; min-height: 100%; }
+
+.mq-card { border-radius: var(--sp-radius-lg); background: var(--sp-surface); }
+
+.mq-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px 10px; }
+.mq-head__title { margin: 0; color: var(--sp-text); font-size: 19px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.25; }
+.mq-head__meta { color: var(--sp-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.mq-head__end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+
+.mq-art { display: block; object-fit: cover; background: var(--sp-surface-active); }
+
+/* ── Tay nắm chỉnh độ rộng cột ────────────────────────────────────── */
+
+/* Nằm trọn trong khe 8px và lấn 4px vào cột bên, không đè lên thanh cuộn của cột giữa. */
+.mq-resizer { position: relative; z-index: 20; width: 12px; cursor: col-resize; touch-action: none; }
+.mq-resizer--side { grid-area: side; justify-self: end; margin-right: -8px; }
+.mq-resizer--panel { grid-area: panel; justify-self: start; margin-left: -8px; }
+.mq-resizer::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 44px;
+  border-radius: 99px;
+  background: var(--sp-border-strong);
+  transform: translateY(-50%);
+  transition: height 0.25s var(--mq-ease), background 0.15s ease;
+}
+.mq-resizer--side::before { right: 2px; }
+.mq-resizer--panel::before { left: 2px; }
+.mq-resizer:hover::before { height: 96px; background: var(--sp-text-muted); }
+.mq-resizer.is-dragging::before { height: 100%; background: var(--pt-blue); }
+.mq-shell .mq-resizer:focus-visible { outline: none; }
+.mq-resizer:focus-visible::before { height: 100%; background: var(--pt-blue); }
+
+.is-resizing-columns, .is-resizing-columns * { cursor: col-resize !important; user-select: none !important; }
+.is-resizing-columns :is(iframe, canvas) { pointer-events: none !important; }
+
+/* ── Điều hướng ───────────────────────────────────────────────────── */
+
+.mq-nav { display: flex; flex-direction: column; flex: 0 0 auto; gap: 2px; padding: 8px; border-radius: var(--sp-radius-lg); background: var(--sp-surface); }
+.mq-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--sp-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.mq-nav__item:hover { background: var(--sp-surface-hover); color: var(--sp-text); }
+.mq-nav__item.is-active { background: var(--sp-surface-active); color: var(--sp-text); }
+.mq-nav__item.is-active .mq-glyph { color: var(--sp-green); }
+.mq-nav__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mq-nav__tag { padding: 1px 7px; border-radius: 99px; background: var(--pt-blue-soft); color: var(--pt-blue-ink); font-size: 11px; font-weight: 700; }
+
+/* ── Nút ──────────────────────────────────────────────────────────── */
+
+.mq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--sp-surface-active);
+  color: var(--sp-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s var(--mq-ease), background 0.15s ease, filter 0.15s ease;
+}
+.mq-btn:hover:not(:disabled) { filter: brightness(1.05); transform: scale(1.02); }
+.mq-btn:active:not(:disabled) { transform: scale(0.97); }
+.mq-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.mq-btn--go { background: var(--sp-green); color: #06210f; }
+.mq-btn--coin { background: var(--pt-yellow); color: var(--pt-yellow-on); }
+.mq-btn--stop { background: var(--pt-red-deep); color: #fff; }
+.mq-btn--quiet { background: transparent; color: var(--sp-text-muted); }
+.mq-btn--quiet:hover:not(:disabled) { background: var(--sp-surface-hover); color: var(--sp-text); }
+.mq-btn--sm { min-height: 32px; padding: 0 13px; font-size: 13px; }
+.mq-btn--lg { min-height: 48px; padding: 0 24px; font-size: 15px; }
+
+/* ── Trống / đang tải ─────────────────────────────────────────────── */
+
+.mq-empty { display: grid; justify-items: center; gap: 4px; padding: 32px 20px; color: var(--sp-text-muted); font-size: 13.5px; text-align: center; }
+.mq-empty strong { color: var(--sp-text); font-size: 15px; }
+.mq-empty .mq-mark { margin-bottom: 10px; }
+
+/* Cả trang lỗi (PageCrash): lưới đỡ cuối cùng, không để màn hình trắng. */
+.mq-crash { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 100vh; padding: 24px; box-sizing: border-box; background: var(--sp-bg); color: var(--sp-text); text-align: center; }
+.mq-crash h1 { margin: 20px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+.mq-crash p { max-width: 46ch; margin: 0; color: var(--sp-text-muted); font-size: 15px; line-height: 1.55; }
+.mq-crash__actions { display: flex; gap: 8px; margin-top: 16px; }
+
+/* ── Màn hẹp ──────────────────────────────────────────────────────── */
+
+.mq-scrim { display: none; }
+
+@media (max-width: 1360px) {
+  .mq-shell { --mq-side-w: 224px; --mq-panel-w: 304px; }
+}
+
+@media (max-width: 1240px) {
+  .mq-shell { grid-template-columns: var(--mq-side-user, var(--mq-side-w)) minmax(0, 1fr); grid-template-areas: 'top top' 'side main' 'player player'; }
+  .mq-iconbtn.mq-topbar__panel-toggle { display: inline-grid; }
+  .mq-panel {
+    position: fixed;
+    top: 72px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 70;
+    width: min(360px, calc(100vw - 16px));
+    visibility: hidden;
+    transform: translateX(calc(100% + 16px));
+    transition: transform 0.35s var(--mq-ease), visibility 0s 0.35s;
+  }
+  .mq-panel.is-open { visibility: visible; transform: none; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); transition: transform 0.35s var(--mq-ease); }
+  .mq-scrim { position: fixed; inset: 0; z-index: 65; display: block; border: 0; background: rgba(8, 10, 14, 0.45); cursor: default; }
+}
+
+/* Laptop màn thấp: dồn sidebar lại để ô chat ở cuối cột vẫn nằm trong màn hình. */
+@media (max-height: 800px) and (min-width: 861px) {
+  .mq-nav { gap: 0; padding: 6px 8px; }
+  .mq-nav__item { min-height: 34px; }
+}
+
+@media (max-width: 860px) {
+  .mq-shell { display: flex; flex-direction: column; gap: 8px; height: auto; min-height: 100dvh; }
+  .mq-topbar { position: sticky; top: 0; grid-template-columns: auto 1fr; gap: 8px; padding: 8px 0; background: var(--sp-bg); }
+  .mq-topbar__center { grid-column: 1 / -1; grid-row: 2; }
+  .mq-topbar__actions { justify-self: end; }
+  .mq-brand__text span { display: none; }
+  .mq-side { overflow: visible; order: 3; }
+  .mq-resizer { display: none; }
+  .mq-main { overflow: visible; }
+  .mq-nav { flex-direction: row; overflow-x: auto; }
+  .mq-nav__item { width: auto; flex: 0 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mq-shell, .mq-panel, .mq-btn, .mq-brand img, .mq-resizer::before { transition: none; }
+}

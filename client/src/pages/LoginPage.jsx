@@ -1,22 +1,16 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import AuthForm from '../components/Auth/AuthForm'
+import PoliteMark from '../components/Brand/PoliteMark'
 import { useAuth } from '../contexts/AuthContext'
 
-/**
- * Dùng chung cho /login và /register — initialMode quyết định form nào hiện trước.
- */
+/** Dùng chung cho /login và /register — đổi qua lại bằng chính đường dẫn để nút Back và link chia sẻ đúng. */
 const LoginPage = ({ initialMode = 'login' }) => {
-  const [mode, setMode] = useState(initialMode)
   const { isAuthenticated, loading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
   const redirectTo = location.state?.from || '/'
-
-  useEffect(() => {
-    setMode(initialMode)
-  }, [initialMode])
 
   useEffect(() => {
     if (!loading && isAuthenticated) {
@@ -25,30 +19,31 @@ const LoginPage = ({ initialMode = 'login' }) => {
   }, [isAuthenticated, loading, navigate, redirectTo])
 
   return (
-    <div className='sp-auth'>
-      <div className='sp-auth__card'>
-        <div className='sp-auth__brand'>
-          <span className='sp-brand__mark' aria-hidden='true'>
-            ♪
-          </span>
-          <h1 className='sp-auth__title'>
-            {mode === 'register' ? 'Tạo tài khoản Musicque' : 'Đăng nhập vào Musicque'}
-          </h1>
-          <p className='sp-auth__hint'>
-            {mode === 'register'
-              ? 'Một tài khoản, một phiếu vote. Không còn chuyện đổi tên để vote hộ.'
-              : 'Đăng nhập để thêm bài và vote trong phiên phát nhạc.'}
-          </p>
+    <div className='mq-login'>
+      <section className='mq-login__poster'>
+        <div className='mq-login__blocks'>
+          <i /><i /><i /><i />
+          <PoliteMark />
         </div>
+        <p className='mq-login__pitch'>Cả phòng góp nhạc,<br />bài nhiều vote phát trước.</p>
+      </section>
 
-        <AuthForm mode={mode} onSwitchMode={setMode} />
-
-        <p style={{ textAlign: 'center', marginTop: 18, marginBottom: 0 }}>
-          <Link to='/' className='sp-muted' style={{ fontSize: 13 }}>
-            ← Về trang chủ
-          </Link>
-        </p>
-      </div>
+      <main className='mq-login__side'>
+        <header className='mq-login__top'>
+          <span className='mq-login__brand'>
+            <img src='/brand/favicon.svg' alt='' width='38' height='38' />
+            <strong>Musicque</strong>
+          </span>
+          <Link to='/' className='mq-login__back'>Về trang chủ</Link>
+        </header>
+        <div className='mq-login__form'>
+          <AuthForm
+            mode={initialMode}
+            heading='h1'
+            onSwitchMode={(next) => navigate(`/${next}`, { replace: true, state: location.state })}
+          />
+        </div>
+      </main>
     </div>
   )
 }

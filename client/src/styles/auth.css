@@ -1,0 +1,180 @@
+/* Đăng nhập, đăng ký, quên mật khẩu, các modal tài khoản và màn chờ chuyển trang. */
+
+.mq-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Form ─────────────────────────────────────────────────────────── */
+
+.mq-auth, .mq-auth-modal, .mq-login { font-family: 'BeVietnamPro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.mq-auth button { font-family: inherit; }
+
+.mq-auth__title {
+  margin: 0;
+  color: var(--sp-text);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.mq-auth__hint { margin: 8px 0 0; color: var(--sp-text-muted); font-size: 14px; line-height: 1.5; }
+.mq-auth > .ant-form-item:first-of-type { margin-top: 28px; }
+
+.mq-auth .ant-form-item { margin-bottom: 18px; }
+.mq-auth .ant-form-item .ant-form-item-label { padding-bottom: 6px; }
+.mq-auth .ant-form-item .ant-form-item-label > label { color: var(--sp-text); font-size: 13.5px; font-weight: 600; }
+.mq-auth .ant-form-item-extra { padding-top: 6px; color: var(--sp-text-muted); font-size: 12.5px; line-height: 1.45; }
+.mq-auth .ant-form-item-explain-error { padding-top: 5px; color: var(--pt-red-ink); font-size: 13px; line-height: 1.4; }
+
+/* antd bù trừ đúng bằng lề dưới của ô khi có lỗi, làm câu lỗi dính vào ô kế tiếp. */
+.mq-auth .ant-form-item-margin-offset { margin-bottom: -4px !important; }
+
+.mq-auth .ant-input-lg:not(.ant-input-affix-wrapper *),
+.mq-auth .ant-input-affix-wrapper-lg {
+  height: 46px;
+  padding: 0 14px;
+  border-color: var(--sp-border-strong);
+  border-radius: 10px;
+  background: var(--sp-surface-2);
+  font-size: 15px;
+}
+.mq-auth .ant-input-affix-wrapper .ant-input { background: transparent; font-size: 15px; }
+.mq-auth .ant-input::placeholder { color: var(--sp-text-faint); font-size: 14px; }
+.mq-auth .ant-input-lg:not(.ant-input-affix-wrapper *):hover,
+.mq-auth .ant-input-affix-wrapper-lg:hover { border-color: var(--sp-text-faint); background: var(--sp-surface-2); }
+.mq-auth .ant-input-lg:not(.ant-input-affix-wrapper *):focus,
+.mq-auth .ant-input-affix-wrapper-lg:focus-within { border-color: var(--pt-blue); background: var(--sp-surface); box-shadow: 0 0 0 3px var(--pt-blue-soft); }
+.mq-auth .ant-input-status-error.ant-input-lg:not(.ant-input-affix-wrapper *),
+.mq-auth .ant-input-affix-wrapper-status-error.ant-input-affix-wrapper-lg { border-color: var(--pt-red); }
+
+/* Chrome tô nền xanh nhạt cho ô tự điền, lạc hẳn khỏi bảng màu tối. */
+.mq-auth input:-webkit-autofill { -webkit-text-fill-color: var(--sp-text); caret-color: var(--sp-text); transition: background-color 99999s; }
+
+.mq-auth__password { position: relative; }
+.mq-auth__forgot { position: absolute; top: -2px; right: 0; padding: 4px 0; }
+.mq-auth__forgot, .mq-auth__switch button { border: 0; background: none; color: var(--pt-blue-ink); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+:is(.mq-auth__forgot, .mq-auth__switch button):hover { text-decoration: underline; text-underline-offset: 3px; }
+:is(.mq-auth, .mq-login) :is(button, a):focus-visible { outline: 3px solid var(--pt-blue); outline-offset: 2px; border-radius: 8px; }
+.mq-auth .mq-auth__submit:focus-visible { border-radius: 99px; }
+
+.mq-auth__submit { width: 100%; margin-top: 4px; }
+.mq-auth .mq-auth__submit:hover:not(:disabled) { transform: none; }
+
+.mq-auth__error { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--pt-red-soft); color: var(--pt-red-ink); font-size: 13.5px; font-weight: 500; line-height: 1.45; }
+.mq-auth__note { margin: 12px 0 0; color: var(--sp-text-muted); font-size: 13px; line-height: 1.5; }
+.mq-auth__note[role='status'] { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--pt-blue-soft); color: var(--pt-blue-ink); }
+.mq-auth__switch { margin: 18px 0 0; color: var(--sp-text-muted); font-size: 14px; }
+.mq-auth__switch button { min-height: 32px; padding: 0 6px; font-size: 14px; font-weight: 700; }
+
+/* ── Modal ────────────────────────────────────────────────────────── */
+
+.mq-auth-modal .ant-modal-content { padding: 28px 28px 18px; border-radius: var(--sp-radius-lg); }
+.mq-auth-modal__logo { display: block; margin-bottom: 16px; }
+.mq-auth-modal .mq-auth__title { padding-right: 8px; font-size: 24px; letter-spacing: -0.03em; line-height: 1.25; }
+.mq-auth-modal .mq-auth > .ant-form-item:first-of-type { margin-top: 20px; }
+
+/* ── Trang đăng nhập ──────────────────────────────────────────────── */
+
+.mq-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(420px, 1fr);
+  gap: 8px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 620px;
+  padding: 8px;
+  box-sizing: border-box;
+  background: var(--sp-bg);
+  color: var(--sp-text);
+}
+
+.mq-login__poster { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; min-width: 0; min-height: 0; }
+
+/* Bốn ô màu ghép thành một dấu hiệu Politetech khổng lồ: nền đậm, ngoặc cùng màu sáng hơn, mép cắt bớt. */
+.mq-login__blocks {
+  position: relative;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  overflow: hidden;
+  border-radius: var(--sp-radius-lg);
+  container-type: size;
+}
+.mq-login__blocks > i:nth-of-type(1) { background: var(--pt-blue-deep); }
+.mq-login__blocks > i:nth-of-type(2) { background: var(--pt-green-deep); }
+.mq-login__blocks > i:nth-of-type(3) { background: var(--pt-red-deep); }
+.mq-login__blocks > i:nth-of-type(4) { background: #dfa41c; }
+.mq-login__blocks .mq-mark {
+  --m: max(107cqw, 107cqh);
+  --q: calc(var(--m) * 0.44);
+  position: absolute;
+  top: calc(50% - var(--m) / 2);
+  left: calc(50% - var(--m) / 2);
+  width: var(--m);
+  height: var(--m);
+  animation: mq-login-open 0.8s var(--mq-spring) backwards;
+}
+.mq-login__pitch {
+  margin: 0;
+  padding: 30px 36px 34px;
+  border-radius: var(--sp-radius-lg);
+  background: #17181c;
+  color: #fff;
+  font-size: clamp(30px, 3vw, 50px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+:root[data-theme='dark'] .mq-login__pitch { background: var(--sp-surface); }
+
+.mq-login__side {
+  display: grid;
+  grid-template-rows: 38px minmax(min-content, 1fr) 38px;
+  min-width: 0;
+  padding: 20px 24px;
+  border-radius: var(--sp-radius-lg);
+  background: var(--sp-surface);
+  overflow-y: auto;
+}
+.mq-login__top { display: flex; align-items: center; justify-content: space-between; }
+.mq-login__brand { display: flex; align-items: center; gap: 11px; }
+.mq-login__brand strong { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+.mq-login__form { place-self: center; width: 100%; max-width: 368px; padding: 24px 0; }
+.mq-login__back { margin-right: -12px; padding: 8px 12px; color: var(--sp-text-muted); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.mq-login__back:hover { color: var(--sp-text); }
+
+@keyframes mq-login-open { from { transform: scale(0.3); } }
+
+@media (max-width: 900px) {
+  .mq-login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; height: auto; min-height: 100dvh; }
+  .mq-login__blocks { height: 150px; }
+  .mq-login__blocks .mq-mark { --m: 130cqh; }
+  .mq-login__pitch { padding: 18px 20px 20px; font-size: 24px; }
+}
+
+/* ── Modal đổi tên, đổi mật khẩu ──────────────────────────────────── */
+
+.mq-account-modal .ant-modal-content { padding: 24px 28px; border-radius: var(--sp-radius-lg); }
+.mq-account-modal .ant-modal-title { font-size: 19px; font-weight: 800; letter-spacing: -0.025em; }
+.mq-account-modal .mq-auth__hint { margin: 0 0 18px; }
+.mq-account-modal .mq-auth__hint strong { color: var(--sp-text); font-variant-numeric: tabular-nums; }
+.mq-account-modal .mq-auth > .ant-form-item:first-of-type { margin-top: 0; }
+.mq-account-modal .ant-modal-footer .ant-btn { height: 40px; padding: 0 18px; font-weight: 700; }
+.mq-account-modal .ant-btn-primary:not(:disabled) { background: var(--sp-green); color: #06210f; }
+.mq-account-modal .mq-account-modal__pay:not(:disabled) { background: var(--pt-yellow); color: var(--pt-yellow-on); }
+.mq-account-modal .mq-account-modal__pay:not(:disabled):hover { background: var(--pt-yellow); color: var(--pt-yellow-on); filter: brightness(1.05); }
+
+/* ── Màn chờ chuyển trang ─────────────────────────────────────────── */
+
+/* Hiện trễ 0.2s để trang tải nhanh không bị chớp. */
+.mq-loading { display: grid; min-height: 100vh; place-items: center; background: var(--sp-bg); }
+.mq-loading .mq-mark { animation: mq-loading-in 0.25s ease 0.2s backwards; }
+.mq-loading circle { transform-box: fill-box; transform-origin: center; animation: mq-loading-beat 1.6s infinite; }
+.mq-loading .mq-mark__q--1 circle { animation-delay: 0.4s; }
+.mq-loading .mq-mark__q--2 circle { animation-delay: 0.8s; }
+.mq-loading .mq-mark__q--3 circle { animation-delay: 1.2s; }
+@keyframes mq-loading-in { from { opacity: 0; } }
+@keyframes mq-loading-beat { 0%, 45%, 100% { transform: scale(1); } 18% { transform: scale(1.55); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mq-login__blocks .mq-mark, .mq-loading circle { animation: none; }
+}

@@ -5,6 +5,8 @@ const API_URL = import.meta.env.VITE_API_URL;
 export const getLuckyRainState = () => api.get('/api/lucky-rain/state');
 export const claimLuckyRain = (roundId) => api.post('/api/lucky-rain/claim', { roundId });
 
+/** Hoạt động gần đây của phòng (server giữ trong RAM), nạp một lần khi mở trang. */
+export const getRecentActivity = () => api.get('/api/activity/recent');
 export const getChristmasState = () => api.get('/api/christmas/state');
 export const openChristmasGift = () => api.post('/api/christmas/open');
 export const reactChristmasGift = (giftId, emoji) => api.post(`/api/christmas/gifts/${giftId}/react`, { emoji });
@@ -156,6 +158,16 @@ export const contributeSongSkip = (songId, amount, requestKey) =>
   api.post(`/api/songs/${songId}/skip`, { amount, requestKey });
 
 // Session API
+// Thư viện bài team từng order (tức thì, không tốn quota) và tìm trên YouTube (tốn quota → chỉ gọi khi bấm Enter)
+export const getSongLibrary = (q = "", limit = 8, config = {}) =>
+  api.get("/api/songs/library", { ...config, params: { q, limit } });
+export const searchYouTube = (q, config = {}) =>
+  api.get("/api/songs/search", { ...config, params: { q } });
+export const previewSong = (url, config = {}) =>
+  api.get("/api/songs/preview", { ...config, params: { url } });
+export const playSongNow = (songId) => api.post(`/api/songs/${songId}/play-now`);
+export const getSessionOverview = (config = {}) => api.get("/api/sessions/overview", config);
+
 export const startSession = () => api.post("/api/sessions/start");
 
 export const endSession = () => api.post("/api/sessions/end");

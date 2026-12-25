@@ -79,6 +79,8 @@ services:
       - JUNGLE_REPETITION_LIMIT=12
       - JUNGLE_GAME_RETENTION_MS=2592000000
       - YOUTUBE_API_KEY=your_youtube_api_key
+      # Trần số lần tìm bài trên YouTube mỗi ngày (mỗi lần tốn 100 đơn vị quota)
+      - YOUTUBE_SEARCH_DAILY_LIMIT=60
       - WC2026_API_KEY=your_wc2026_api_key
       - WEATHER_API_KEY=
       - WEATHER_LOCATION=

@@ -1,127 +1,106 @@
-import React, { useContext } from 'react'
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Skeleton } from 'antd'
 import { PlaylistContext } from '../../contexts/PlaylistContext'
 import { useAuth } from '../../contexts/AuthContext'
-import { getYouTubeThumbnail } from '../../utils/reactions'
-import QuickReactionButtons from '../Home/QuickReactionButtons'
-import BidButton from './BidButton'
-import CoreName from '../Core/CoreName'
+import usePlayback from '../../hooks/usePlayback'
+import useFlip from '../../hooks/useFlip'
+import { buildSchedule, DEFAULT_SONG_SECONDS, formatClock, formatSpan, getBidTargets, totalSeconds } from '../../utils/queue'
+import PoliteMark from '../Brand/PoliteMark'
+import QueueRow from './QueueRow'
+import './queue.css'
 
-const scoreClass = (score) => {
-  if (score > 0) return 'sp-score sp-score--positive'
-  if (score < 0) return 'sp-score sp-score--negative'
-  return 'sp-score'
+// Số hàng vừa đủ lấp màn hình đầu: trừ topbar, sân khấu, dải sự kiện, tiêu đề; mỗi hàng 60px.
+const foldFor = () => {
+  const above = window.innerWidth >= 1784 ? 650 : 590 // màn rộng: sân khấu cao hơn
+  return Math.min(12, Math.max(5, Math.round((window.innerHeight - above) / 60)))
 }
 
-// composer: nội dung chèn ngay dưới tiêu đề (form thêm bài ở trang chủ)
-const PlaylistView = ({ title = 'Hàng chờ', compact = false, composer = null, className = '' }) => {
-  const { playlist: rawPlaylist, voteSong, loading, getUserVoteForSong, getLastReactionForSong } =
-    useContext(PlaylistContext)
-  const playlist = rawPlaylist || []
-  const { isAuthenticated, requireAuth } = useAuth()
+/** Hàng chờ ở trang chủ. freshId: youtubeId vừa thêm, được làm nổi và cuộn tới. */
+const PlaylistView = ({ title = 'Hàng chờ', freshId = null, onOrder }) => {
+  const { playlist: rawPlaylist, voteSong, loading, getUserVoteForSong, currentSong, currentSession, socket } = useContext(PlaylistContext)
+  const { user, requireAuth } = useAuth()
+  const [expanded, setExpanded] = useState(false)
+  const [fold, setFold] = useState(foldFor)
+  const playlist = useMemo(() => rawPlaylist || [], [rawPlaylist])
+  const playback = usePlayback(socket, currentSong?._id)
+  const listRef = useFlip(playlist.map((song) => song._id).join() + expanded)
 
-  const handleVote = async (songId, voteType, reactionEmoji) => {
-    if (!requireAuth('Đăng nhập để vote cho bài hát.')) return false
+  // Làm tròn theo phút để giờ dự kiến không nhảy mỗi nửa giây.
+  const left = playback.duration ? playback.duration - playback.position : (currentSong?.duration || DEFAULT_SONG_SECONDS) / 2
+  const leftRounded = Math.round(left / 60) * 60
+  const schedule = useMemo(() => buildSchedule(playlist, { currentRemaining: leftRounded }), [playlist, leftRounded])
 
-    if (voteType === 'neutral') {
-      const currentVote = getUserVoteForSong(songId)
-      if (!currentVote) return false
-      return voteSong(songId, currentVote, reactionEmoji)
-    }
+  // Giữ callback đứng yên để QueueRow (memo) không vẽ lại theo nhịp thanh tiến độ.
+  const voteRef = useRef(voteSong)
+  voteRef.current = voteSong
+  const authRef = useRef(requireAuth)
+  authRef.current = requireAuth
+  const handleVote = useCallback((songId, voteType) => {
+    if (!authRef.current('Đăng nhập để vote cho bài hát.')) return false
+    return voteRef.current(songId, voteType)
+  }, [])
 
-    return voteSong(songId, voteType, reactionEmoji)
-  }
+  const isMine = useCallback((song) => Boolean(user?._id && song.addedBy?._id === user._id), [user?._id])
+
+  // Thu gọn: mấy bài đầu + bài của chính mình, để ai cũng thấy ngay bài mình đang ở đâu.
+  const folded = !expanded && playlist.length > fold + 2
+  const rows = playlist.map((song, index) => ({ song, rank: index + 1 }))
+  const visible = folded ? rows.filter(({ song, rank }) => rank <= fold || isMine(song) || song.youtubeId === freshId) : rows
+
+  useEffect(() => {
+    const onResize = () => setFold(foldFor())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    if (!freshId) return
+    const row = [...(listRef.current?.querySelectorAll('[data-youtube]') || [])].find((el) => el.dataset.youtube === freshId)
+    row?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [freshId, playlist, listRef])
 
   return (
-    <section className={`sp-panel sp-panel--grow ${className}`.trim()} data-testid='playlist-view'>
-      <div className='sp-panel__head'>
-        <h2 className='sp-panel__title'>
-          <span aria-hidden='true'>🎧</span>
-          {title}
-        </h2>
-        <span className='sp-muted' style={{ fontSize: 12.5, fontWeight: 600 }}>
-          {playlist.length} bài
-        </span>
+    <section className='mq-card mq-queue' data-testid='playlist-view'>
+      <div className='mq-head'>
+        <h2 className='mq-head__title'>{title}</h2>
+        {playlist.length > 0 && <span className='mq-head__meta'>{playlist.length} bài, khoảng {formatSpan(totalSeconds(playlist))}</span>}
       </div>
 
-      {composer && <div className='sp-queue__composer'>{composer}</div>}
-
-      <div className='sp-panel__body'>
-        {loading ? (
-          <Skeleton active paragraph={{ rows: 4 }} style={{ padding: 12 }} />
-        ) : playlist.length === 0 ? (
-          <div className='sp-empty'>
-            <span className='sp-empty__icon' aria-hidden='true'>
-              🎵
-            </span>
-            <strong>Hàng chờ đang trống</strong>
-            <span>
-              {isAuthenticated
-                ? 'Dán link YouTube ở ô phía trên để mở màn.'
-                : 'Đăng nhập để trở thành người thêm bài đầu tiên.'}
-            </span>
-          </div>
-        ) : (
-          <div className={`sp-tracklist${compact ? ' sp-tracklist--compact' : ''}`}>
-            {playlist.map((song, index) => {
-              const addedBy = song.addedBy?.displayName || song.addedBy?.username || 'Ẩn danh'
-              const thumbnail = getYouTubeThumbnail(song.youtubeId)
-
-              return (
-                <div className='sp-track' key={song._id}>
-                  <span className={`sp-track__rank${index === 0 ? ' sp-track__rank--top' : ''}`}>
-                    {index + 1}
-                  </span>
-
-                  {thumbnail ? (
-                    <img className='sp-track__art' src={thumbnail} alt='' loading='lazy' />
-                  ) : (
-                    <span className='sp-track__art' />
-                  )}
-
-                  <div className='sp-track__meta'>
-                    <div className='sp-track__title' title={song.title}>
-                      {song.title}
-                    </div>
-                    <div className='sp-track__sub'>
-                      <CoreName user={song.addedBy} name={addedBy} showBadge={false} />
-                      {song.coreBoost > 0 && <span className='core-boost-chip'>CORE +{song.coreBoost}</span>}
-                      {song.message && (
-                        <>
-                          <span aria-hidden='true'>·</span>
-                          <span className='sp-track__note'>“{song.message}”</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className='sp-track__side'>
-                    <span
-                      className={scoreClass(song.rankScore ?? song.voteScore)}
-                      title={
-                        song.bidScore
-                          ? `${song.voteScore} vote + ${Math.max(0, (song.bidScore || 0) - (song.coreBoost || 0))} bid${song.coreBoost ? ` + ${song.coreBoost} Core` : ''}`
-                          : undefined
-                      }
-                    >
-                      {(song.rankScore ?? song.voteScore) > 0
-                        ? `+${song.rankScore ?? song.voteScore}`
-                        : song.rankScore ?? song.voteScore}
-                    </span>
-                    <BidButton songId={song._id} />
-                    <QuickReactionButtons
-                      songId={song._id}
-                      onVote={handleVote}
-                      userVote={getUserVoteForSong(song._id)}
-                      lastReactionEmoji={getLastReactionForSong(song._id)}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
+      {loading ? (
+        <Skeleton active title={false} paragraph={{ rows: 5 }} style={{ padding: '4px 18px 18px' }} />
+      ) : playlist.length === 0 ? (
+        <div className='mq-empty'>
+          <PoliteMark size={48} />
+          <strong>Hàng chờ đang trống</strong>
+          <span>{currentSession ? 'Dán link YouTube hoặc gõ tên bài để chiếm chỗ đầu tiên.' : 'Có phiên nhạc là hàng chờ mở ngay ở đây.'}</span>
+          {currentSession && onOrder && <button type='button' className='mq-btn mq-btn--go' style={{ marginTop: 12 }} onClick={onOrder}>Order một bài</button>}
+        </div>
+      ) : (
+        <>
+          <ol className='mq-queue__list' ref={listRef}>
+            {visible.map(({ song, rank }, i) => (
+              <React.Fragment key={song._id}>
+                {i > 0 && rank - visible[i - 1].rank > 1 && <li className='mq-queue__gap' aria-hidden='true'><i /><i /><i /></li>}
+                <QueueRow
+                  song={song}
+                  rank={rank}
+                  eta={formatClock(schedule[song._id])}
+                  mine={isMine(song)}
+                  fresh={song.youtubeId === freshId}
+                  userVote={getUserVoteForSong(song._id)}
+                  targetsKey={getBidTargets(playlist, song._id).map((t) => `${t.rank}:${t.amount}`).join('|')}
+                  onVote={handleVote}
+                />
+              </React.Fragment>
+            ))}
+          </ol>
+          {(folded || expanded) && playlist.length > fold + 2 && (
+            <button type='button' className='mq-btn mq-btn--quiet mq-btn--sm mq-queue__more' onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
+              {expanded ? 'Thu gọn' : `Xem cả ${playlist.length} bài`}
+            </button>
+          )}
+        </>
+      )}
     </section>
   )
 }

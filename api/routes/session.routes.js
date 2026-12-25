@@ -14,6 +14,9 @@ router.post('/end', requireAdmin, sessionController.endSession)
 // Lấy thông tin phiên hiện tại
 router.get('/current', sessionController.getCurrentSession)
 
+// Tổng quan phiên cho màn hình điều khiển (chỉ admin)
+router.get('/overview', requireAdmin, sessionController.getSessionOverview)
+
 // Lấy playlist của phiên
 router.get('/:sessionId/playlist', sessionController.getSessionPlaylist)
 

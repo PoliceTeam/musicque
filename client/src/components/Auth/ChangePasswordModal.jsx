@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Alert, Form, Input, Modal } from 'antd'
+import { Form, Input, Modal } from 'antd'
 import { useSso } from './useSso'
 import { useAuth } from '../../contexts/AuthContext'
+import { authErrorField, readableError } from './authErrors'
+import '../../styles/auth.css'
 
 const ChangePasswordModal = ({ open, onClose }) => {
   const { user, changePassword } = useAuth()
@@ -33,7 +35,8 @@ const ChangePasswordModal = ({ open, onClose }) => {
       if (result.ok) {
         form.resetFields()
         onClose()
-      } else setError(result.error)
+      } else if (authErrorField(result.error) === 'currentPassword') form.setFields([{ name: 'currentPassword', errors: [result.error] }])
+      else setError(readableError(result.error))
     } finally {
       pending.current = false
       setSaving(false)
@@ -44,12 +47,14 @@ const ChangePasswordModal = ({ open, onClose }) => {
     <Modal open={open} title='Đổi mật khẩu đăng nhập' onCancel={onClose} onOk={save}
       okText='Đổi mật khẩu miễn phí' cancelText='Hủy' confirmLoading={saving}
       okButtonProps={{ disabled: isAdmin }} cancelButtonProps={{ disabled: saving }}
-      closable={!saving} maskClosable={!saving} keyboard={!saving} centered width={480}>
-      <p className='sp-auth__hint'>Đổi mật khẩu không mất PC. Dùng mật khẩu mới cho lần đăng nhập tiếp theo.</p>
-      {isAdmin ? <Alert type='info' showIcon message='Mật khẩu admin được quản lý bằng cấu hình máy chủ (ADMIN_PASSWORD).' /> : (
-        <Form form={form} layout='vertical' disabled={saving}>
+      closable={!saving} maskClosable={!saving} keyboard={!saving} centered width={440} className='mq-account-modal'>
+      <p className='mq-auth__hint'>{isAdmin
+        ? 'Mật khẩu admin được quản lý bằng cấu hình máy chủ (ADMIN_PASSWORD).'
+        : 'Đổi mật khẩu không mất PC. Dùng mật khẩu mới cho lần đăng nhập sau.'}</p>
+      {!isAdmin && (
+        <Form form={form} className='mq-auth' layout='vertical' requiredMark={false} disabled={saving}>
           <Form.Item name='currentPassword' label='Mật khẩu hiện tại' rules={[{ required: true, message: 'Vui lòng nhập mật khẩu hiện tại' }]}>
-            <Input.Password autoComplete='current-password' />
+            <Input.Password size='large' autoComplete='current-password' />
           </Form.Item>
           <Form.Item name='newPassword' label='Mật khẩu mới' dependencies={['currentPassword']} rules={[
             { required: true, message: 'Vui lòng nhập mật khẩu mới' },
@@ -59,18 +64,18 @@ const ChangePasswordModal = ({ open, onClose }) => {
             ({ getFieldValue }) => ({ validator: (_, value) => !value || value !== getFieldValue('currentPassword')
               ? Promise.resolve() : Promise.reject(new Error('Mật khẩu mới phải khác mật khẩu hiện tại')) }),
           ]}>
-            <Input.Password autoComplete='new-password' />
+            <Input.Password size='large' autoComplete='new-password' />
           </Form.Item>
           <Form.Item name='confirmPassword' label='Nhập lại mật khẩu mới' dependencies={['newPassword']} rules={[
             { required: true, message: 'Vui lòng nhập lại mật khẩu mới' },
             ({ getFieldValue }) => ({ validator: (_, value) => !value || value === getFieldValue('newPassword')
               ? Promise.resolve() : Promise.reject(new Error('Mật khẩu nhập lại không khớp')) }),
           ]}>
-            <Input.Password autoComplete='new-password' />
+            <Input.Password size='large' autoComplete='new-password' />
           </Form.Item>
         </Form>
       )}
-      {error && <Alert type='error' showIcon message={error} />}
+      {error && <p className='mq-auth__error' role='alert'>{error}</p>}
     </Modal>
   )
 }

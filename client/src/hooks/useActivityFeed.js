@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getLookbackShares } from '../services/api';
+import { getLookbackShares, getRecentActivity } from '../services/api';
 import { lookbackShareToEvent, mergeActivityItems, prependActivityItem } from '../utils/activityFeed';
 
 const useActivityFeed = (socket) => {
   const [items, setItems] = useState([]);
 
-  // Bài chia sẻ Lookback được lưu lại nên F5 vẫn còn trên feed.
+  // Vừa mở trang đã thấy phòng đang làm gì: hoạt động gần đây (RAM của server) và bài Lookback đã lưu.
   useEffect(() => {
     let cancelled = false;
+    const seed = (events) => {
+      if (!cancelled) setItems((prev) => mergeActivityItems(prev, events));
+    };
+    getRecentActivity()
+      .then(({ data }) => seed(data?.events || []))
+      .catch(() => {});
     getLookbackShares(20)
-      .then((response) => {
-        if (cancelled) return;
-        const events = (response.data?.shares || []).map(lookbackShareToEvent);
-        setItems((prev) => mergeActivityItems(prev, events));
-      })
+      .then(({ data }) => seed((data?.shares || []).map(lookbackShareToEvent)))
       .catch(() => {});
     return () => {
       cancelled = true;

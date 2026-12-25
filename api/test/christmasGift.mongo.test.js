@@ -55,8 +55,74 @@ test('Mongo thật: mở đồng thời chỉ cộng một lần, retry cộng n
     await assert.rejects(service.react(fan, gift.id, '💩'), { code: 'BAD_REACTION' })
   })
 
-  await t.test('ngoài 18–26/12 bị từ chối', async () => {
+  await t.test('mỗi mùa mở được, mở lần hai cùng ngày không cộng thêm, activity mang theo mùa', async () => {
+    const user = await User.create({ username: 'tet-user', polites: 0 })
+    const events = []
+    const io = { emit: (name, payload) => events.push([name, payload]) }
+    const days = [new Date(2026, 11, 26, 9), new Date(2026, 11, 31, 9), new Date(2027, 0, 1, 9), new Date(2027, 1, 8, 23)]
+    let total = 0
+    for (const date of days) {
+      const first = await service.openGift(user, io, date)
+      const second = await service.openGift(user, io, date)
+      assert.equal(first.alreadyOpened, false)
+      assert.equal(second.alreadyOpened, true)
+      assert.deepEqual(second.gift, first.gift)
+      total += first.gift.amount
+      assert.equal((await User.findById(user._id)).polites, total)
+    }
+    assert.deepEqual(events.map(([name, payload]) => [name, payload.type, payload.event]), [
+      ['activity_event', 'christmas_gift', 'christmas'],
+      ['activity_event', 'christmas_gift', 'newyear'],
+      ['activity_event', 'christmas_gift', 'newyear'],
+      ['activity_event', 'christmas_gift', 'tet'],
+    ])
+    const keys = (await Transaction.find({ userId: user._id }).sort({ createdAt: 1 })).map((row) => row.operationKey)
+    assert.deepEqual(keys, ['2026-12-26', '2026-12-31', '2027-01-01', '2027-02-08']
+      .map((dayKey) => `christmas_gift:${user._id}:${dayKey}`))
+
+    const newyear = await service.getState(user, new Date(2027, 0, 2, 9))
+    assert.equal(newyear.active, true)
+    assert.equal(newyear.event, 'newyear')
+    assert.equal(newyear.todayGift, null)
+    assert.deepEqual(newyear.openedDays, ['2026-12-31', '2027-01-01'])
+    assert.deepEqual(
+      { ...newyear.season, days: newyear.season.days.length },
+      { event: 'newyear', startsOn: '2026-12-27', endsOn: '2027-01-04', totalDays: 9, month: 12, days: 9 },
+    )
+    assert.deepEqual(newyear.tiers.map((tier) => tier.id), ['sparkler', 'cake', 'balloon', 'cheers', 'firework'])
+
+    const tet = await service.getState(user, new Date(2027, 1, 8, 9))
+    assert.equal(tet.todayGift.event, 'tet')
+    assert.deepEqual(tet.openedDays, ['2027-02-08'])
+    assert.equal(tet.totalReceived, tet.todayGift.amount)
+    // Danh sách chung vẫn giữ lượt mở của hai mùa trước.
+    const mine = tet.recent.filter((gift) => gift.userId === String(user._id))
+    assert.deepEqual(mine.map((gift) => gift.event), ['tet', 'newyear', 'newyear', 'christmas'])
+  })
+
+  await t.test('hộp Giáng sinh chưa cộng PC vẫn được cộng nốt sau khi đổi mùa', async () => {
+    const user = await User.create({ username: 'xmas-carry', polites: 0 })
+    await ChristmasGift.create({ userId: user._id, dayKey: '2026-12-26', tier: 'bell', amount: 50 })
+    const later = new Date(2026, 11, 27, 8)
+    const state = await service.getState(user, later)
+    await service.getState(user, later)
+    assert.equal((await User.findById(user._id)).polites, 50)
+    assert.deepEqual(state.openedDays, [])
+    assert.equal(state.totalReceived, 0)
+  })
+
+  await t.test('ngoài mùa bị từ chối, state giới thiệu mùa Giáng sinh kế tiếp', async () => {
     const user = await User.create({ username: 'xmas-late', polites: 0 })
-    await assert.rejects(service.openGift(user, null, new Date(2026, 11, 27, 9)), { code: 'SEASON_CLOSED' })
+    for (const date of [new Date(2026, 11, 17, 23), new Date(2027, 1, 9, 0)]) {
+      await assert.rejects(service.openGift(user, null, date), { code: 'SEASON_CLOSED' })
+    }
+    const state = await service.getState(user, new Date(2027, 1, 9, 9))
+    assert.equal(state.active, false)
+    assert.equal(state.event, null)
+    assert.equal(state.season.event, 'christmas')
+    assert.equal(state.season.startsOn, '2027-12-18')
+    assert.equal(state.season.month, 12)
+    assert.deepEqual(state.recent, [])
+    assert.equal(state.tiers[0].id, 'candy')
   })
 })

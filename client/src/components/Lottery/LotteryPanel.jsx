@@ -1,74 +1,57 @@
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useLottery } from '../../contexts/LotteryContext'
+import BetRow from '../Play/BetRow'
 import LotteryOverlay from './LotteryOverlay'
 import { getCountdown, summarizeBets } from '../../utils/lottery'
+
+// "Còn 3h32" thay vì "03:32": đồng hồ trần dễ bị đọc nhầm thành giờ chốt.
+const shortCountdown = ({ hh, mm, ss }) => {
+  if (Number(hh)) return `Còn ${Number(hh)}h${mm}`
+  return Number(mm) ? `Còn ${Number(mm)} phút` : `Còn ${Number(ss)}s`
+}
+
+const dayMonth = (dateKey) => dateKey.slice(5).split('-').reverse().join('/')
 
 const LotteryPanel = () => {
   const { draw, results, todayBets } = useLottery()
   const [open, setOpen] = useState(false)
   const [, setTick] = useState(0)
 
-  // Nhịp để badge countdown cập nhật mỗi giây
+  // Nhịp để đếm ngược cập nhật mỗi giây
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 1000)
     return () => clearInterval(id)
   }, [])
 
-  let badge = 'Đang đóng'
-  if (draw?.bettingOpen) {
-    const { hh, mm } = getCountdown(draw.cutoffAt)
-    badge = `Chốt sau ${hh}:${mm}`
-  } else if (draw?.status === 'closed') {
-    badge = 'Chờ kết quả'
-  } else if (draw?.status === 'settled') {
-    badge = 'Đã trả thưởng'
-  }
+  const betting = Boolean(draw?.bettingOpen)
+  let status = 'Đang đóng'
+  if (betting) status = shortCountdown(getCountdown(draw.cutoffAt))
+  else if (draw?.status === 'closed') status = 'Chờ kết quả'
+  else if (draw?.status === 'settled') status = 'Đã trả thưởng'
 
   const latest = results[0]
-  const todaySummary = summarizeBets(todayBets)
+  const today = summarizeBets(todayBets)
 
   return (
-    <div className="lot-rail">
-      <button type="button" className="lot-cta" onClick={() => setOpen(true)}>
-        <span className="lot-cta__rim" aria-hidden="true" />
-        <span className="lot-cta__fill" aria-hidden="true" />
-        <span className="lot-cta__glow" aria-hidden="true" />
-        <span className="lot-cta__shine" aria-hidden="true" />
-        <span className="lot-cta__coins" aria-hidden="true">
-          <span className="lot-cta__coin lot-cta__coin--1">💰</span>
-          <span className="lot-cta__coin lot-cta__coin--2">🪙</span>
-          <span className="lot-cta__spark lot-cta__spark--1" />
-          <span className="lot-cta__spark lot-cta__spark--2" />
-          <span className="lot-cta__spark lot-cta__spark--3" />
-        </span>
-        <span className="lot-cta__icon" aria-hidden="true">
-          🎰
-        </span>
-        <span className="lot-cta__body">
-          <span className="lot-cta__title">Mang PCs đi Lê Đồ</span>
-          <span className="lot-cta__sub">
-            {todaySummary.count > 0
-              ? `${todaySummary.count} vé · ${todaySummary.users} người hôm nay`
-              : 'Đề ×70 · Lê ×4 · quỹ may mắn'}
-          </span>
-        </span>
-        <span className="lot-cta__badge">{badge}</span>
-      </button>
-
-      {latest && (
-        <div className="lot-mini">
-          <span className="lot-mini__label">KQ {latest.dateKey.slice(5)}</span>
-          <span className="lot-mini__db">{latest.special2}</span>
-          {(latest.prize7 || []).map((n, i) => (
-            <span key={`${n}-${i}`} className="lot-mini__chip">
-              {n}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <LotteryOverlay open={open} onClose={() => setOpen(false)} />
-    </div>
+    <>
+      <BetRow
+        glyph='lottery'
+        color='red'
+        name='Lê Đồ'
+        status={status}
+        hot={betting}
+        note={latest ? <>KQ {dayMonth(latest.dateKey)}: <b>{latest.special2}</b></> : 'Đề ×70 · Lê ×4'}
+        tip={[
+          'Mang PCs đi Lê Đồ · Đề ×70 · Lê ×4',
+          today.count > 0 && `Hôm nay: ${today.count} vé · ${today.users} người`,
+          latest && `KQ ${dayMonth(latest.dateKey)}: đề ${latest.special2}${latest.prize7?.length ? ` · giải bảy ${latest.prize7.join(' ')}` : ''}`,
+        ]}
+        onClick={() => setOpen(true)}
+      />
+      {/* Sidebar cuộn riêng nên lớp phủ phải nằm ngoài nó */}
+      {createPortal(<LotteryOverlay open={open} onClose={() => setOpen(false)} />, document.body)}
+    </>
   )
 }
 

@@ -6,6 +6,7 @@ const wordChain = require("../services/wordChain.service");
 const redLight = require("../services/redLight.service");
 const sessionService = require("../services/session.service");
 const luckyRain = require("../services/luckyRain.service");
+const { getOverview } = require("../services/sessionOverview.service");
 
 // Bắt đầu phiên mới
 exports.startSession = async (req, res) => {
@@ -101,6 +102,15 @@ exports.getCurrentSession = async (req, res) => {
     res.status(200).json({
       session: activeSession,
     });
+  } catch (error) {
+    res.status(500).json({ message: "Lỗi server", error: error.message });
+  }
+};
+
+// Tổng quan phiên cho màn hình điều khiển của admin
+exports.getSessionOverview = async (req, res) => {
+  try {
+    res.status(200).json(await getOverview(req.app.get("io")));
   } catch (error) {
     res.status(500).json({ message: "Lỗi server", error: error.message });
   }

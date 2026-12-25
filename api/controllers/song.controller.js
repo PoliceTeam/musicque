@@ -1,26 +1,20 @@
 const crypto = require('crypto')
+const mongoose = require('mongoose')
 const Song = require('../models/song.model')
 const Session = require('../models/session.model')
-const ytdl = require('ytdl-core')
-const { google } = require('googleapis')
 const { emitActivity } = require('../utils/activityEmitter')
 const ttsService = require('../services/tts.service')
 const coinsService = require('../services/coins.service')
 const playbackService = require('../services/playback.service')
 const coreService = require('../services/coreMembership.service')
-const USER_PUBLIC_SELECT =
-  'username displayName color avatarId coreStartedAt coreExpiresAt coreStyle coreMotionEnabled coreIntensity'
+const youtubeService = require('../services/youtube.service')
+const songLibrary = require('../services/songLibrary.service')
+const { USER_PUBLIC_SELECT } = playbackService
 
 const populatePlaylistQuery = (query) =>
   query
     .populate('addedBy', USER_PUBLIC_SELECT)
     .populate('votes.userId', 'username displayName')
-
-// Khởi tạo YouTube API client
-const youtube = google.youtube({
-  version: 'v3',
-  auth: process.env.YOUTUBE_API_KEY,
-})
 
 // Thêm bài hát mới
 exports.addSong = async (req, res) => {
@@ -78,31 +72,25 @@ exports.addSong = async (req, res) => {
     }
 
     // Xác thực URL YouTube và lấy thông tin
-    if (!ytdl.validateURL(youtubeUrl)) {
+    const videoId = youtubeService.parseVideoId(youtubeUrl)
+    if (!videoId) {
       return res.status(400).json({ message: 'URL YouTube không hợp lệ' })
     }
 
-    const videoId = ytdl.getVideoID(youtubeUrl)
-
     try {
-      const response = await youtube.videos.list({
-        part: 'snippet,status',
-        id: videoId,
-      })
-
-      const videoInfo = response.data.items?.[0]
-      if (!videoInfo) {
+      const video = await youtubeService.getVideo(videoId)
+      if (!video) {
         return res.status(400).json({
           message: 'Không tìm thấy video hoặc video không ở trạng thái công khai',
         })
       }
-      if (videoInfo.status?.embeddable === false) {
+      if (!video.embeddable) {
         return res.status(400).json({
           message: 'Video này không cho phép phát nhúng, vui lòng chọn video khác',
         })
       }
 
-      const videoTitle = videoInfo.snippet.title
+      const videoTitle = video.title
 
       // Kiểm tra bài hát đã tồn tại trong session hiện tại
       const existingSong = await Song.findOne({
@@ -134,6 +122,8 @@ exports.addSong = async (req, res) => {
         title: videoTitle,
         youtubeUrl,
         youtubeId: videoId,
+        channel: video.channel,
+        duration: video.duration,
         message: message || '',
         addedBy: user._id,
         sessionId: activeSession._id,
@@ -141,6 +131,12 @@ exports.addSong = async (req, res) => {
         bidScore: coreBoost,
         rankScore: coreBoost,
       })
+
+      try {
+        await songLibrary.record({ ...video, userId: user._id, at: newSong.addedAt })
+      } catch (error) {
+        console.error('[Thư viện nhạc] Không ghi được bài vừa thêm:', error.message)
+      }
 
       // Populate thông tin người thêm
       await newSong.populate('addedBy', USER_PUBLIC_SELECT)
@@ -189,7 +185,10 @@ exports.addSong = async (req, res) => {
         song: newSong,
       })
     } catch (error) {
-      return res.status(400).json({ message: 'Không thể lấy thông tin video: ' + error.message })
+      if (!error.status) console.error('[Playlist] Thêm bài lỗi:', error)
+      return res
+        .status(error.status || 500)
+        .json({ message: error.status ? error.message : 'Chưa thêm được bài hát, vui lòng thử lại' })
     }
   } catch (error) {
     res.status(500).json({ message: 'Lỗi server', error: error.message })
@@ -271,6 +270,7 @@ exports.voteSong = async (req, res) => {
         songTitle: song.title,
         songId: song._id.toString(),
         voteScore: song.voteScore,
+        rankScore: song.rankScore,
       })
     }
 
@@ -425,6 +425,41 @@ exports.advanceSong = async (req, res) => {
 
     res.status(200).json({
       message: 'Đã chuyển sang bài tiếp theo',
+      currentSong: result.currentSong,
+      playlist: result.playlist,
+    })
+  } catch (error) {
+    res.status(500).json({ message: 'Lỗi server', error: error.message })
+  }
+}
+
+// Bỏ bài đang phát và phát ngay một bài admin chọn trong hàng chờ.
+exports.playSongNow = async (req, res) => {
+  try {
+    const { songId } = req.params
+    if (!mongoose.isValidObjectId(songId)) {
+      return res.status(404).json({ message: 'Không tìm thấy bài hát' })
+    }
+    const activeSession = await Session.findOne({ isActive: true })
+    if (!activeSession) {
+      return res.status(404).json({ message: 'Không có phiên nào đang hoạt động' })
+    }
+
+    const result = await playbackService.playNow({
+      songId,
+      sessionId: activeSession._id,
+      io: req.app.get('io'),
+    })
+    if (!result.advanced) {
+      return res.status(409).json({
+        message: result.nextUnavailable
+          ? 'Bài này không còn trong hàng chờ. Bài đang phát vẫn giữ nguyên.'
+          : 'Bài đang phát vừa được chuyển, hãy thử lại',
+      })
+    }
+
+    res.status(200).json({
+      message: 'Đang phát bài bạn chọn',
       currentSong: result.currentSong,
       playlist: result.playlist,
     })

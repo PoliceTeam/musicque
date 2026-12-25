@@ -2,16 +2,18 @@ import { createSurface, deposit, heightAt, settle } from './snowPile';
 
 // Tuyết toàn màn hình: 3 lớp chiều sâu, bông tinh thể lấp lánh, gió theo đợt,
 // né con trỏ, đọng trên mép khung + đáy màn hình, xe tuần lộc thỉnh thoảng bay ngang.
+// Lớp gần (tinh thể) cố ý thưa, nhỏ và mờ: nó rơi đè lên hàng chờ, phải đọc được chữ phía sau.
 
 const TAU = Math.PI * 2;
 const LAYERS = [
-  { z: 0.25, count: 70, size: [1, 2.2], speed: [0.25, 0.5], alpha: 0.45, blur: 1.5 },
-  { z: 0.6, count: 55, size: [2, 3.6], speed: [0.55, 0.95], alpha: 0.75, blur: 0 },
-  { z: 1, count: 30, size: [5, 9], speed: [1, 1.6], alpha: 0.95, blur: 0, crystal: true },
+  { z: 0.25, count: 60, size: [0.8, 1.6], speed: [0.25, 0.5], alpha: 0.5 },
+  { z: 0.6, count: 36, size: [1.5, 2.6], speed: [0.55, 0.95], alpha: 0.7 },
+  { z: 1, count: 9, size: [4.5, 6.5], speed: [0.9, 1.3], alpha: 0.6, crystal: true },
 ];
-const CAP_MAX = 9;
-const GROUND_MAX = 26;
-const SURFACE_SELECTOR = '.sp-panel, .sp-topbar, .season-banner, .sp-games > *';
+// Khối cách nhau 8px: lớp tuyết mỏng hơn khe đó thì không bao giờ phủ lên chữ của khối bên trên.
+const CAP_MAX = 7;
+const GROUND_MAX = 8;
+const SURFACE_SELECTOR = '.mq-stage, .mq-card, .mq-nav, .mq-tile, .season-banner, .lb-banner';
 
 const rand = (min, max) => min + Math.random() * (max - min);
 
@@ -25,11 +27,9 @@ function crystalSprite(size, isDark) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
   ctx.translate(dim / 2, dim / 2);
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = isDark ? '#ffffff' : '#9dbbe0';
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, size / 6);
-  ctx.shadowColor = isDark ? 'rgba(190, 225, 255, 0.95)' : 'rgba(70, 120, 190, 0.85)';
-  ctx.shadowBlur = isDark ? 6 : 3;
   for (let arm = 0; arm < 6; arm++) {
     ctx.save();
     ctx.rotate((arm * TAU) / 6);
@@ -46,10 +46,6 @@ function crystalSprite(size, isDark) {
     ctx.stroke();
     ctx.restore();
   }
-  ctx.beginPath();
-  ctx.fillStyle = '#ffffff';
-  ctx.arc(0, 0, size / 5, 0, TAU);
-  ctx.fill();
   return canvas;
 }
 
@@ -64,6 +60,8 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
   let flakes = [];
   let sprites = [];
   let surfaces = [];
+  let surfacesMoved = false;
+  const piles = new WeakMap(); // khối → lớp tuyết của nó, giữ nguyên khi khối cuộn đi rồi quay lại
   let ground = null;
   let wind = 0;
   let windTarget = 0.3;
@@ -74,8 +72,7 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
   let sparkles = [];
   const mouse = { x: -9999, y: -9999, active: false };
 
-  // Nền sáng: tuyết trắng sẽ chìm, nên tô hơi xanh băng + viền đậm hơn.
-  const flakeColor = palette ? null : isDark ? '#ffffff' : '#b3d1f1';
+  const flakeColor = palette ? null : '#ffffff';
 
   const makeFlake = (layer, spawnTop) => {
     const size = rand(...layer.size);
@@ -98,20 +95,31 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
     };
   };
 
+  // Bảng gợi ý, modal, ngăn kéo đang che khối thì tuyết trên mép khối đó cũng phải ẩn đi.
+  const isCovered = (el, rect) =>
+    [0.25, 0.5, 0.75].filter((at) => el.contains(document.elementFromPoint(rect.left + rect.width * at, rect.top + 6))).length < 2;
+
   const scanSurfaces = () => {
-    if (!festive) {
-      surfaces = [];
-      return;
-    }
-    const next = [];
+    surfacesMoved = false;
+    if (!festive) return;
+    const main = document.querySelector('.mq-main');
+    const view = main?.getBoundingClientRect();
+    surfaces = [];
     document.querySelectorAll(SURFACE_SELECTOR).forEach((el) => {
       const rect = el.getBoundingClientRect();
       if (rect.width < 80 || rect.top < 4 || rect.top > height - 20) return;
-      // Giữ lớp tuyết cũ nếu khung không đổi chỗ.
-      const old = surfaces.find((s) => Math.abs(s.left - rect.left) < 1 && Math.abs(s.top - rect.top) < 1 && Math.abs(s.width - rect.width) < 1);
-      next.push(old || createSurface(rect, CAP_MAX));
+      // Khối đã cuộn khuất dưới topbar.
+      if (view && main.contains(el) && rect.top < view.top - 1) return;
+      if (isCovered(el, rect)) return;
+      let surface = piles.get(el);
+      if (!surface || Math.abs(surface.width - rect.width) > 1) {
+        surface = createSurface(rect, CAP_MAX);
+        piles.set(el, surface);
+      }
+      surface.left = rect.left;
+      surface.top = rect.top;
+      surfaces.push(surface);
     });
-    surfaces = next;
   };
 
   const resize = () => {
@@ -135,6 +143,9 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
   const onLeave = () => {
     mouse.active = false;
   };
+  const onScroll = () => {
+    surfacesMoved = true;
+  };
 
   const updateWind = (now, dt) => {
     if (now > nextWindAt) {
@@ -152,7 +163,7 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
     for (const s of surfaces) {
       if (f.x < s.left || f.x > s.left + s.width) continue;
       const surfaceY = s.top - heightAt(s, f.x);
-      if (prevY < surfaceY && f.y >= surfaceY) return deposit(s, f.x, f.size * 0.55);
+      if (prevY < surfaceY && f.y >= surfaceY) return deposit(s, f.x, f.size * 0.8);
     }
     return false;
   };
@@ -240,6 +251,7 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
     const dt = Math.min(3, (now - last) / 16.67);
     last = now;
     updateWind(now, dt);
+    if (surfacesMoved) scanSurfaces();
     ctx.clearRect(0, 0, width, height);
 
     for (const f of flakes) {
@@ -286,8 +298,9 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
         ctx.restore();
       } else {
         ctx.fillStyle = f.color;
+        // Nền sáng: bông trắng chỉ hiện nhờ quầng bóng mềm, đủ thấy tuyết mà không thành chấm xanh trên chữ.
         if (!isDark && !palette) {
-          ctx.shadowColor = 'rgba(50, 100, 170, 0.7)';
+          ctx.shadowColor = 'rgba(66, 118, 196, 0.8)';
           ctx.shadowBlur = 3;
         }
         ctx.beginPath();
@@ -312,9 +325,10 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
   };
 
   resize();
-  const surfaceTimer = setInterval(scanSurfaces, 2000);
+  const surfaceTimer = setInterval(scanSurfaces, 600);
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onMove, { passive: true });
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   document.addEventListener('pointerleave', onLeave);
   frame = requestAnimationFrame(tick);
 
@@ -324,6 +338,7 @@ export function createSnow(canvas, { isDark = false, festive = true, palette = n
       clearInterval(surfaceTimer);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('scroll', onScroll, { capture: true });
       document.removeEventListener('pointerleave', onLeave);
     },
     // DEV: gọi xe tuần lộc ngay để kiểm tra.

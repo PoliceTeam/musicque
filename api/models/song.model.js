@@ -29,6 +29,15 @@ const songSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  channel: {
+    type: String,
+    default: '',
+  },
+  // Giây. null = livestream hoặc bài thêm từ trước khi có field này.
+  duration: {
+    type: Number,
+    default: null,
+  },
   message: {
     type: String,
     default: '',

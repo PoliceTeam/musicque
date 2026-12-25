@@ -3,11 +3,24 @@ import { message } from 'antd';
 import { useAuth } from '../../contexts/AuthContext';
 import { getLookbackMine, getLookbackSystem, shareLookbackCard, unshareLookbackCard } from '../../services/api';
 import { isLookbackSeason, lookbackYearOf, STORY_BUBBLES } from '../../utils/lookback';
+import Glyph from '../Brand/Glyph';
+import YearMark from './YearMark';
 import './lookback.css';
 
 const LookbackStory = lazy(() => import('./LookbackStory'));
 
-/** Banner "Lookback" trên Home: hàng bong bóng story của cả văn phòng + nút Lookback cá nhân. */
+// Hình và màu của từng story, dùng bộ biểu tượng của app thay cho emoji trong STORY_BUBBLES.
+const BUBBLE_LOOKS = {
+  intro: { glyph: 'play', tone: 'blue' },
+  top_songs: { glyph: 'music', tone: 'green' },
+  heatmap: { glyph: 'clock', tone: 'red' },
+  dedication: { glyph: 'quote', tone: 'blue' },
+  economy: { glyph: 'boost', tone: 'yellow' },
+  hall_of_fame: { glyph: 'trophy', tone: 'green' },
+  outro: { glyph: 'users', tone: 'red' },
+};
+
+/** Thẻ "Lookback" thấp trong EventsRow: năm, hai nút, và hàng story khi thẻ đủ rộng. */
 const LookbackBanner = () => {
   const { user, requireAuth } = useAuth();
   const [system, setSystem] = useState(null);
@@ -54,7 +67,7 @@ const LookbackBanner = () => {
   const share = useCallback(async (cardKey) => {
     try {
       await shareLookbackCard(cardKey);
-      message.success('Đã chia sẻ lên Hoạt động trực tiếp 🎉');
+      message.success('Đã chia sẻ, cả phòng thấy ở tab Hoạt động');
       return true;
     } catch (error) {
       if (error.response?.status === 409) return true;
@@ -66,7 +79,7 @@ const LookbackBanner = () => {
   const unshare = useCallback(async (cardKey) => {
     try {
       await unshareLookbackCard(cardKey);
-      message.success('Đã gỡ khỏi feed');
+      message.success('Đã gỡ khỏi tab Hoạt động');
       return true;
     } catch (error) {
       if (error.response?.status === 404) return true;
@@ -80,48 +93,35 @@ const LookbackBanner = () => {
   if (!visible) return null;
 
   return (
-    <section className={`lb-banner${seen ? ' is-compact' : ''}`} aria-label={`Lookback ${year}`}>
-      <div className="lb-banner__glow" aria-hidden="true" />
-      <div className="lb-banner__intro">
-        <span className="lb-banner__kicker">Nhìn lại một năm</span>
-        <h2 className="lb-banner__year" data-text={year}>{year}</h2>
-        <span className="lb-banner__sub">Lookback của cả văn phòng</span>
-      </div>
+    <section className={`lb-banner${seen ? ' is-seen' : ''}`} aria-label={`Lookback ${year}`}>
+      <div className="lb-banner__in">
+        <h2 className="lb-banner__title" aria-label={`Lookback ${year}`}>
+          <YearMark year={year} />
+          <span>Nhìn lại một năm<br />của cả văn phòng</span>
+        </h2>
 
-      {!seen && <div className="lb-banner__bubbles" role="list">
-        {(system?.cards || []).map((card, index) => {
-          const bubble = STORY_BUBBLES[card.key];
-          if (!bubble) return null;
-          return (
-            <button
-              key={card.key}
-              type="button"
-              role="listitem"
-              className="lb-bubble"
-              style={{ animationDelay: `${index * 70}ms` }}
-              onClick={() => openSystem(index)}
-            >
-              <span className="lb-bubble__ring">
-                <span className="lb-bubble__icon">{bubble.icon}</span>
-              </span>
-              <span className="lb-bubble__label">{bubble.label}</span>
-            </button>
-          );
-        })}
-        {!system && Array.from({ length: 6 }, (_, index) => (
-          <span key={index} className="lb-bubble lb-bubble--ghost" aria-hidden="true">
-            <span className="lb-bubble__ring" />
-          </span>
-        ))}
-      </div>}
+        <div className="lb-banner__actions">
+          <button type="button" className="mq-btn lb-banner__all" onClick={() => openSystem(0)} disabled={!system?.cards?.length}>
+            Xem tất cả
+          </button>
+          <button type="button" className="mq-btn lb-banner__mine" onClick={openMine} disabled={loadingMine}>
+            {loadingMine ? 'Đang mở…' : `Lookback của ${user ? 'tôi' : 'bạn'}`}
+          </button>
+        </div>
 
-      <div className="lb-banner__actions">
-        <button type="button" className="lb-cta lb-cta--ghost" onClick={() => openSystem(0)} disabled={!system}>
-          ▶ {seen ? 'Xem lại' : 'Xem tất cả'}
-        </button>
-        <button type="button" className="lb-cta" onClick={openMine} disabled={loadingMine}>
-          {loadingMine ? 'Đang gói ghém kỷ niệm…' : `✨ Lookback của ${user ? 'tôi' : 'bạn'}`}
-        </button>
+        <div className="lb-banner__bubbles" role="list">
+          {(system?.cards || []).map((card, index) => {
+            const bubble = STORY_BUBBLES[card.key];
+            const look = BUBBLE_LOOKS[card.key];
+            if (!bubble || !look) return null;
+            return (
+              <button key={card.key} type="button" role="listitem" className="lb-bubble" onClick={() => openSystem(index)}>
+                <span className={`lb-bubble__disc lb-bubble__disc--${look.tone}`}><Glyph name={look.glyph} size={17} /></span>
+                {bubble.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {story && (

@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react'
 import { Button, Dropdown, Modal } from 'antd'
-import { LogoutOutlined, DownOutlined, PictureOutlined, CrownOutlined, EditOutlined, LockOutlined } from '@ant-design/icons'
+import { LogoutOutlined, PictureOutlined, CrownOutlined, EditOutlined, LockOutlined } from '@ant-design/icons'
 import { useAuth } from '../../contexts/AuthContext'
 import UserAvatar from '../Avatar/UserAvatar'
+import Glyph from '../Brand/Glyph'
 import { ANIMAL_AVATARS } from '../../constants/animalAvatars'
 import CoreName from '../Core/CoreName'
 import CoreMembershipModal from '../Core/CoreMembershipModal'
 import ProfileNameModal from './ProfileNameModal'
 import { useHandoffEntry } from './useHandoffEntry'
 import ChangePasswordModal from './ChangePasswordModal'
+import '../../styles/shell.css'
+import './user-menu.css'
 
 /**
  * Góc phải thanh trên cùng: chip tài khoản khi đã đăng nhập,
@@ -30,22 +33,22 @@ const UserMenu = () => {
 
   if (!user) {
     return (
-      <>
+      <div className='mq-user'>
         <button
           type='button'
-          className='sp-btn sp-btn--ghost sp-btn--sm'
+          className='mq-btn mq-btn--quiet mq-account-btn'
           onClick={() => openAuthModal('register')}
         >
           Đăng ký
         </button>
         <button
           type='button'
-          className='sp-btn sp-btn--primary sp-btn--sm'
+          className='mq-btn mq-btn--go mq-account-btn'
           onClick={() => openAuthModal('login')}
         >
           Đăng nhập
         </button>
-      </>
+      </div>
     )
   }
 
@@ -88,18 +91,18 @@ const UserMenu = () => {
   }
 
   return (
-    <>
-      <span className='sp-coin' title='Polite Coins'>
-        <img className='sp-coin__img' src='/dice/coin.png' alt='' draggable={false} />
-        {balance}
-        <span className='sp-coin__unit'>PC</span>
+    <div className='mq-user'>
+      <span className='mq-coin' title='Số dư Polite Coins'>
+        <img src='/dice/coin.png' alt='' width={22} height={22} draggable={false} />
+        {Number(balance || 0).toLocaleString('vi-VN')}
+        <small>PC</small>
       </span>
       <Dropdown menu={{ items }} trigger={['click']} placement='bottomRight'>
-        <button type='button' className='sp-user-chip' aria-label='Menu tài khoản'>
-          <UserAvatar user={user} name={displayName} />
-          <CoreName user={user} name={displayName} />
-          {isAdmin && <span style={{ fontSize: 11, color: 'var(--sp-green)' }}>ADMIN</span>}
-          <DownOutlined style={{ fontSize: 10, opacity: 0.6 }} />
+        <button type='button' className='mq-account' aria-label={`Tài khoản ${displayName}`} title={displayName}>
+          <UserAvatar user={user} name={displayName} size={30} />
+          <CoreName user={user} name={displayName} showBadge={false} className='mq-account__name' />
+          {isAdmin && <span className='mq-account__role'>Admin</span>}
+          <Glyph name='down' size={12} weight={15} />
         </button>
       </Dropdown>
 
@@ -136,7 +139,7 @@ const UserMenu = () => {
       <CoreMembershipModal open={coreOpen} onClose={() => setCoreOpen(false)} />
       <ProfileNameModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
-    </>
+    </div>
   )
 }
 
