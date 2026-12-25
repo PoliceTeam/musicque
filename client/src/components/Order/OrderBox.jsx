@@ -7,7 +7,11 @@ import { formatDuration } from '../../utils/queue'
 import Glyph from '../Brand/Glyph'
 import PoliteMark from '../Brand/PoliteMark'
 import SongArt from '../Brand/SongArt'
+import { guideFor } from '../../utils/orderTour'
 import ComposeSong from './ComposeSong'
+import OrderGuide from './OrderGuide'
+import OrderIntro from './OrderIntro'
+import useOrderTour from './useOrderTour'
 import './order.css'
 
 const isTyping = (target) => Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"]'))
@@ -40,13 +44,15 @@ const ResultRow = ({ item, id, active, onPick, onHover }) => (
 
 /**
  * Ô order nhạc ở giữa topbar: dán link (ở bất cứ đâu trên trang) hoặc gõ tên bài.
+ * `tour`: bật hướng dẫn cho người mới (đèn chiếu một lần, rồi chỉ dẫn từng bước tới bài đầu tiên).
  * Gõ → lọc thư viện bài team từng order (tức thì). Enter → tìm trên YouTube (tốn quota nên không gọi theo từng phím).
  */
-const OrderBox = forwardRef(function OrderBox({ onAdded }, ref) {
-  const { addSong, currentSession } = useContext(PlaylistContext)
+const OrderBox = forwardRef(function OrderBox({ onAdded, tour: tourEnabled = false }, ref) {
+  const { addSong, currentSession, currentSong, playlist } = useContext(PlaylistContext)
   const { isAuthenticated, requireAuth } = useAuth()
   const listId = useId()
   const rootRef = useRef(null)
+  const fieldRef = useRef(null)
   const inputRef = useRef(null)
   const previewRef = useRef(null)
   const [open, setOpen] = useState(false)
@@ -56,6 +62,7 @@ const OrderBox = forwardRef(function OrderBox({ onAdded }, ref) {
   const [active, setActive] = useState(-1)
   const [song, setSong] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const tour = useOrderTour(tourEnabled, open)
 
   const trimmed = query.trim()
   const showYouTube = youtube && youtube.query === trimmed
@@ -212,8 +219,18 @@ const OrderBox = forwardRef(function OrderBox({ onAdded }, ref) {
     const { youtubeId } = song
     reset()
     close()
+    if (tour.guiding) tour.finish()
     onAdded?.(youtubeId)
   }
+
+  const guide = tour.guiding && guideFor({
+    song,
+    blocked: Boolean(song && (song.inQueue || song.error || song.embeddable === false || [currentSong, ...(playlist || [])].some((item) => item?.youtubeId === song.youtubeId))),
+    hasSession: Boolean(currentSession),
+    query: trimmed,
+    localCount,
+    youtube: showYouTube ? youtube : null,
+  })
 
   const row = (item, index) => (
     <ResultRow key={item.youtubeId} id={`${listId}-${index}`} item={item} active={index === active} onPick={pick} onHover={() => setActive(index)} />
@@ -221,7 +238,7 @@ const OrderBox = forwardRef(function OrderBox({ onAdded }, ref) {
 
   return (
     <div className={`mq-order${open ? ' is-open' : ''}`} ref={rootRef}>
-      <div className='mq-order__field'>
+      <div className='mq-order__field' ref={fieldRef}>
         <Glyph name='search' size={20} weight={11} />
         <input
           ref={inputRef}
@@ -245,8 +262,11 @@ const OrderBox = forwardRef(function OrderBox({ onAdded }, ref) {
           : <kbd className='mq-order__key'>/</kbd>}
       </div>
 
+      {tour.introOpen && <OrderIntro targetRef={fieldRef} onTry={focus} onLater={tour.toGuide} />}
+
       {open && (
         <div className='mq-order__panel'>
+          {guide && <OrderGuide {...guide} onHide={tour.finish} />}
           {song ? (
             <ComposeSong song={song} hasSession={Boolean(currentSession)} submitting={submitting} onSubmit={submit} onBack={() => { setSong(null); if (parseYouTubeId(query)) setQuery(''); focus() }} />
           ) : (
@@ -272,7 +292,12 @@ const OrderBox = forwardRef(function OrderBox({ onAdded }, ref) {
                   <kbd>Enter</kbd>
                 </button>
               )}
-              {!trimmed && localCount > 0 && <p className='mq-order__tip'>Có link sẵn? Nhấn Ctrl V ở bất cứ đâu trên trang này.</p>}
+              {!trimmed && localCount > 0 && (
+                <div className='mq-order__tip'>
+                  <span>Có link sẵn? Nhấn Ctrl V ở bất cứ đâu trên trang này.</span>
+                  {tour.canReplay && <button type='button' onMouseDown={(event) => event.preventDefault()} onClick={tour.toGuide}>Xem hướng dẫn</button>}
+                </div>
+              )}
             </>
           )}
         </div>

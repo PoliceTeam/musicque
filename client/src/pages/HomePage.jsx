@@ -149,7 +149,7 @@ const HomePage = () => {
       <AppShell
         className='mq-home'
         style={ambient}
-        center={<SectionGuard name='Ô order'><OrderBox ref={orderRef} onAdded={setFreshId} /></SectionGuard>}
+        center={<SectionGuard name='Ô order'><OrderBox ref={orderRef} onAdded={setFreshId} tour /></SectionGuard>}
         sidebar={(
           <>
             <SidebarNav

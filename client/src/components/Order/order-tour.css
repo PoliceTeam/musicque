@@ -1,0 +1,62 @@
+/* Hướng dẫn order: đèn chiếu vào ô order (OrderIntro) và thanh chỉ dẫn trong bảng order (OrderGuide). */
+
+/* Dưới modal của antd (1000) để cửa sổ khác mở ra vẫn nằm trên. */
+.mq-intro { position: fixed; inset: 0; z-index: 990; color: var(--sp-text); font-family: 'BeVietnamPro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; animation: mq-intro-fade 0.3s ease; }
+.mq-intro button { font-family: inherit; }
+.mq-intro button:focus-visible { outline: 3px solid var(--pt-blue); outline-offset: 2px; }
+.mq-intro__scrim { position: absolute; inset: 0; }
+/* Bóng đổ của lỗ chính là lớp tối quanh ô order. */
+.mq-intro__hole { position: absolute; border-radius: 99px; box-shadow: 0 0 0 4px var(--sp-green), 0 0 0 200vmax rgba(8, 10, 14, 0.66); cursor: text; animation: mq-intro-hole 0.6s var(--mq-ease); }
+@keyframes mq-intro-fade { from { opacity: 0; } }
+@keyframes mq-intro-hole { from { box-shadow: 0 0 0 26px var(--sp-green), 0 0 0 200vmax rgba(8, 10, 14, 0.66); } }
+
+.mq-intro__card { position: absolute; box-sizing: border-box; padding: 22px; overflow-y: auto; border-radius: 18px; background: var(--sp-surface); box-shadow: 0 24px 70px rgba(8, 10, 14, 0.4), 0 0 0 1px var(--sp-border-strong); animation: mq-intro-card 0.45s var(--mq-ease) 0.08s backwards; }
+@keyframes mq-intro-card { from { opacity: 0; transform: translateY(-14px); } }
+.mq-intro__card h2 { margin: 0; color: var(--sp-text); font-size: 23px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; }
+.mq-intro__card > p { margin: 6px 0 0; color: var(--sp-text-muted); font-size: 14.5px; line-height: 1.5; }
+
+.mq-intro__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+.mq-intro__steps li { display: flex; flex-direction: column; gap: 3px; }
+.mq-intro__steps strong { font-size: 14px; font-weight: 700; }
+.mq-intro__steps li > span:last-child { color: var(--sp-text-muted); font-size: 13px; line-height: 1.45; }
+.mq-intro__art { display: grid; place-items: center; height: 84px; margin-bottom: 8px; border-radius: 12px; background: var(--sp-surface-hover); transition: background 0.3s ease; }
+.is-lit .mq-intro__art { background: var(--sp-green-soft); }
+
+.mq-intro__field { display: flex; align-items: center; gap: 7px; width: 74%; height: 30px; padding: 0 11px; box-sizing: border-box; border-radius: 99px; background: var(--sp-surface); color: var(--sp-text-muted); }
+.mq-intro__field i { width: 62%; height: 7px; border-radius: 99px; background: var(--sp-text-muted); }
+.is-lit .mq-intro__field { color: var(--sp-green); }
+.is-lit .mq-intro__field i { background: var(--sp-green); animation: mq-intro-type 1s steps(9) backwards; }
+@keyframes mq-intro-type { from { width: 0; } }
+
+.mq-intro__rows { display: grid; gap: 5px; width: 74%; }
+.mq-intro__rows i { height: 15px; border-radius: 5px; background: var(--sp-surface); transition: background 0.2s ease 0.45s, transform 0.3s var(--mq-spring) 0.45s; }
+.is-lit .mq-intro__rows i:nth-child(2) { background: var(--sp-green); transform: scale(1.06); }
+
+.mq-intro__add { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--sp-surface); color: var(--sp-text-muted); transition: background 0.2s ease, color 0.2s ease; }
+.is-lit .mq-intro__add { background: var(--sp-green); color: #06210f; animation: mq-intro-press 0.5s var(--mq-spring) 0.35s; }
+@keyframes mq-intro-press { 40% { transform: scale(0.86); } }
+
+.mq-intro__foot { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
+.mq-intro__foot > span { flex: 1; color: var(--sp-text-muted); font-size: 13px; line-height: 1.4; }
+
+.mq-guide { display: grid; flex: 0 0 auto; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding: 12px 12px 12px 18px; background: var(--sp-green-soft); }
+.mq-guide__steps { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.mq-guide__steps li { display: flex; align-items: center; gap: 7px; color: var(--sp-text-muted); font-size: 13px; font-weight: 600; }
+.mq-guide__steps i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--sp-surface); font-size: 11.5px; font-style: normal; font-weight: 700; }
+.mq-guide__steps .is-now { color: var(--sp-text); font-weight: 700; }
+.mq-guide__steps :is(.is-now, .is-past) i { background: var(--sp-green); color: #06210f; }
+.mq-guide p { grid-column: 1 / -1; margin: 0; color: var(--sp-text); font-size: 14px; line-height: 1.45; }
+.mq-guide__hide { min-height: 32px; padding: 0 10px; border: 0; border-radius: 99px; background: none; color: var(--sp-text-muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.mq-guide__hide:hover { background: var(--sp-surface); color: var(--sp-text); }
+
+@media (max-width: 560px) {
+  .mq-intro__steps { grid-template-columns: 1fr; gap: 10px; }
+  .mq-intro__steps li { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; }
+  .mq-intro__art { grid-row: 1 / 3; height: 54px; margin: 0; }
+  .mq-intro__foot { flex-wrap: wrap; justify-content: flex-end; }
+  .mq-intro__foot > span { flex-basis: 100%; }
+}
+/* Màn thấp: bỏ hình minh hoạ để nút luôn nằm trong màn. */
+@media (max-height: 460px) { .mq-intro__card { padding: 14px 18px; } .mq-intro__card h2 { font-size: 19px; } .mq-intro__card > p { margin-top: 2px; } .mq-intro__art { display: none; } .mq-intro__steps, .mq-intro__foot { margin-top: 10px; } }
+
+@media (prefers-reduced-motion: reduce) { .mq-intro, .mq-intro * { animation: none !important; transition: none !important; } }
