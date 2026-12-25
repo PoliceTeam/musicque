@@ -11,6 +11,15 @@ const video = (id, extra = {}) => ({
   ...extra,
 })
 
+// Kho trong RAM, cùng giao diện với kho Mongo.
+const memoryStore = () => {
+  const saved = new Map()
+  return {
+    find: async (query, at) => (saved.get(query)?.expiresAt > at ? saved.get(query).items : null),
+    save: async (query, items, expiresAt) => { saved.set(query, { items, expiresAt }) },
+  }
+}
+
 const setup = ({ search, videos, ...options } = {}) => {
   const calls = { search: 0, videos: 0 }
   let time = new Date(2026, 11, 25, 9).getTime()
@@ -21,6 +30,7 @@ const setup = ({ search, videos, ...options } = {}) => {
     },
     hasKey: () => true,
     now: () => time,
+    store: memoryStore(),
     ...options,
   })
   return { service, calls, wait: (ms) => { time += ms } }
@@ -61,31 +71,48 @@ test('tìm: giữ thứ tự của YouTube, bỏ video không nhúng được, t
     { youtubeId: 'a', title: 'Bài a & bạn', channel: 'Ca sĩ', duration: 185 },
   ])
   assert.equal(cached, false)
-  assert.equal(remaining, 59)
+  assert.equal(remaining, 67)
 })
 
-test('cache 24 giờ theo từ khoá chuẩn hoá, tối đa 200 từ khoá', async () => {
-  const { service, calls, wait } = setup({ dailyLimit: 1000 })
-  await service.search('Sơn  Tùng', 'u1')
-  assert.equal((await service.search(' sơn tùng ', 'u2')).cached, true)
-  assert.equal(calls.search, 1)
+test('giữ kết quả 30 ngày theo từ khoá chuẩn hoá, kể cả khi server khởi động lại', async () => {
+  const store = memoryStore()
+  const { service, calls, wait } = setup({ store })
+  const { items } = await service.search('Sơn  Tùng', 'u1')
+  const again = await service.search(' sơn tùng ', 'u2')
+  assert.deepEqual([again.cached, again.items, again.remaining], [true, items, 67])
 
-  wait(24 * 60 * 60 * 1000 - 1)
+  const restarted = setup({ store })
+  assert.equal((await restarted.service.search('sơn tùng', 'u1')).cached, true)
+  assert.equal(restarted.calls.search, 0)
+
+  wait(30 * 24 * 60 * 60 * 1000 - 1)
   assert.equal((await service.search('sơn tùng', 'u1')).cached, true)
   wait(1)
   assert.equal((await service.search('sơn tùng', 'u1')).cached, false)
   assert.equal(calls.search, 2)
+})
 
-  for (let i = 0; i < 200; i++) await service.search(`bài ${i}`, `nguoi-${i}`)
-  assert.equal((await service.search('bài 199', 'u3')).cached, true)
-  assert.equal((await service.search('sơn tùng', 'u3')).cached, false)
+test('từ khoá không có kết quả chỉ được nhớ một ngày', async () => {
+  const { service, calls, wait } = setup({ search: async () => ({ data: { items: [] } }) })
+  await service.search('bài chưa ra', 'u1')
+  assert.equal((await service.search('bài chưa ra', 'u1')).cached, true)
+  wait(24 * 60 * 60 * 1000)
+  assert.equal((await service.search('bài chưa ra', 'u1')).cached, false)
+  assert.equal(calls.search, 2)
+})
+
+test('kho lưu hỏng thì vẫn tìm được', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  const broken = async () => { throw new Error('mất kết nối') }
+  const { service } = setup({ store: { find: broken, save: broken } })
+  assert.equal((await service.search('noel', 'u1')).items.length, 1)
 })
 
 test('các lượt tìm giống nhau đang bay dùng chung một lần gọi', async () => {
   const { service, calls } = setup()
   const results = await Promise.all(['a', 'b', 'c'].map((user) => service.search('noel', user)))
   assert.equal(calls.search, 1)
-  assert.ok(results.every((result) => result.remaining === 59 && result.items.length === 1))
+  assert.ok(results.every((result) => result.remaining === 67 && result.items.length === 1))
 })
 
 test('hết trần trong ngày trả 429 nhưng vẫn dùng được cache; sang ngày mới được tìm lại', async () => {

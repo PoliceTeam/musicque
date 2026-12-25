@@ -1,15 +1,20 @@
 const ytdl = require('ytdl-core')
 const { google } = require('googleapis')
+const YoutubeSearch = require('../models/youtubeSearch.model')
 
-const SEARCH_CACHE_MS = 24 * 60 * 60 * 1000
-const SEARCH_CACHE_KEYS = 200
+const DAY_MS = 24 * 60 * 60 * 1000
+// Điều khoản YouTube API không cho giữ dữ liệu quá 30 ngày mà không làm mới.
+const SEARCH_KEEP_MS = 30 * DAY_MS
+const EMPTY_KEEP_MS = DAY_MS
 const SEARCH_RESULTS = 8
 const USER_WINDOW_MS = 60 * 1000
 const USER_SEARCHES_PER_WINDOW = 10
 const QUOTA_REASONS = ['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded', 'userRateLimitExceeded']
 
-const configuredLimit = Number(process.env.YOUTUBE_SEARCH_DAILY_LIMIT || 60)
-const DAILY_LIMIT = Number.isInteger(configuredLimit) && configuredLimit >= 0 ? configuredLimit : 60
+// Google cho 100 lượt search.list mỗi ngày (hạn mức riêng, không chung với videos.list).
+const DEFAULT_DAILY_LIMIT = 68
+const configuredLimit = Number(process.env.YOUTUBE_SEARCH_DAILY_LIMIT || DEFAULT_DAILY_LIMIT)
+const DAILY_LIMIT = Number.isInteger(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_LIMIT
 
 const NO_SEARCH_LEFT = 'Hôm nay đã hết lượt tìm trên YouTube. Bạn hãy dán link YouTube để thêm bài.'
 
@@ -38,13 +43,19 @@ const toVideo = (item) => ({
 const normalizeQuery = (q) =>
   (typeof q === 'string' ? q : '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
 
+const mongoStore = {
+  find: async (query, at) => (await YoutubeSearch.findOne({ query, expiresAt: { $gt: new Date(at) } }).lean())?.items || null,
+  save: (query, items, expiresAt) =>
+    YoutubeSearch.updateOne({ query }, { $set: { items, expiresAt: new Date(expiresAt) } }, { upsert: true }),
+}
+
 const createYoutubeService = ({
   client = google.youtube({ version: 'v3', auth: process.env.YOUTUBE_API_KEY, timeout: 10000 }),
   hasKey = () => Boolean(process.env.YOUTUBE_API_KEY),
   dailyLimit = DAILY_LIMIT,
   now = Date.now,
+  store = mongoStore,
 } = {}) => {
-  const cache = new Map()
   const inflight = new Map()
   const userSearches = new Map()
   let day = null
@@ -115,6 +126,36 @@ const createYoutubeService = ({
     userSearches.set(userId, [...recent, at])
   }
 
+  // Kho lưu hỏng thì vẫn tìm được bình thường, chỉ là tốn lượt.
+  const findSaved = async (query) => {
+    try {
+      return await store.find(query, now())
+    } catch (error) {
+      console.error('[YouTube] Không đọc được kết quả đã lưu:', error.message)
+      return null
+    }
+  }
+
+  const saveResult = async (query, items) => {
+    try {
+      await store.save(query, items, now() + (items.length ? SEARCH_KEEP_MS : EMPTY_KEEP_MS))
+    } catch (error) {
+      console.error('[YouTube] Không lưu được kết quả tìm:', error.message)
+    }
+  }
+
+  const lookup = async (query) => {
+    const saved = await findSaved(query)
+    if (saved) return { items: saved, cached: true }
+    if (hasKey()) {
+      if (getRemaining() <= 0) throw errorWithStatus(429, NO_SEARCH_LEFT)
+      used += 1
+    }
+    const items = await runSearch(query)
+    await saveResult(query, items)
+    return { items, cached: false }
+  }
+
   const search = async (q, userId) => {
     const query = normalizeQuery(q)
     if (query.length < 2 || query.length > 100) {
@@ -122,28 +163,13 @@ const createYoutubeService = ({
     }
     takeUserSlot(String(userId))
 
-    const hit = cache.get(query)
-    if (hit && now() - hit.at < SEARCH_CACHE_MS) {
-      return { items: hit.items, cached: true, remaining: getRemaining() }
-    }
-
     let pending = inflight.get(query)
     if (!pending) {
-      if (hasKey()) {
-        if (getRemaining() <= 0) throw errorWithStatus(429, NO_SEARCH_LEFT)
-        used += 1
-      }
-      pending = runSearch(query)
-        .then((items) => {
-          cache.delete(query)
-          cache.set(query, { items, at: now() })
-          if (cache.size > SEARCH_CACHE_KEYS) cache.delete(cache.keys().next().value)
-          return items
-        })
-        .finally(() => inflight.delete(query))
+      pending = lookup(query).finally(() => inflight.delete(query))
       inflight.set(query, pending)
     }
-    return { items: await pending, cached: false, remaining: getRemaining() }
+    const { items, cached } = await pending
+    return { items, cached, remaining: getRemaining() }
   }
 
   return { getVideo, search }
